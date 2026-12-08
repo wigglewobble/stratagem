@@ -1,11 +1,12 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel,Field
 
-from game_engine.payoff import PayoffMatrix
-from game_engine.game import Game
+from game_engine.games import(
+    create_prisoners_dilemma,
+    create_matching_pennies,
+)
 from game_engine.strategies import(
-    AlwaysCooperate,
-    AlwaysDefect,
+    AlwaysChoose,
     RandomStrategy,
     TitForTat,
 )
@@ -19,6 +20,7 @@ app=FastAPI(
 )
 
 class SimulationRequest(BaseModel):
+    game: str="prisoners_dilemma"
     strategy_a:str
     strategy_b:str
     rounds:int =Field(gt=0,le=10000)
@@ -38,41 +40,45 @@ def health_check():
 
 @app.post("/simulate")
 def simulate(request: SimulationRequest):
-    payoff_matrix=PayoffMatrix({
-        ("cooperate","cooperate"):(3,3),
-        ("cooperate","defect"):(0,5),
-        ("defect","cooperate"):(5,0),
-        ("defect","defect"):(1,1),
-    })
-    game=Game(
-        name="Prisoner's Dilemma",
-        actions=("cooperate","defect"),
-        payoff_matrix=payoff_matrix,
-    )
-    strategies={
-        "cooperate":AlwaysCooperate(),
-        "defect":AlwaysDefect(),
-        "random":RandomStrategy(),
-        "tit_for_tat":TitForTat(),
+    games={
+        "prisoners_dilemma": create_prisoners_dilemma,
+        "matching_pennies": create_matching_pennies,
     }
+    game_factory=games.get(request.game)
+    if game_factory is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid game. Use prisoners_dilemma or matching_pennies."
+        )
+    game=game_factory()
+    strategies={
+        str(action):AlwaysChoose(action)
+        for action in game.actions
+    }
+
+    strategies["random"]=RandomStrategy(list(game.actions))
+    strategies["tit_for_tat"]=TitForTat(game.actions[0])
+
     strategy_a=strategies.get(request.strategy_a)
     strategy_b=strategies.get(request.strategy_b)
 
     if strategy_a is None or strategy_b is None:
         raise HTTPException(
             status_code=400,
-            detail="Invalid strategy. Use cooperate, defect, or random."
+            detail="Invalid strategy for the selected game."
         )
+
     result=run_simulation(
         game,
         strategy_a,
         strategy_b,
         request.rounds,
     )
+
     statistics=calculate_statistics(result)
 
-    return {
-        "game": game.name,
+    return{
+        "game":game.name,
         "strategy_a":request.strategy_a,
         "strategy_b":request.strategy_b,
         "simulation":result,
