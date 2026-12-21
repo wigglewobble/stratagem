@@ -57,3 +57,14 @@ def test_invalid_game():
         },
     )
     assert response.status_code==400
+
+def test_get_games():
+    response=client.get("/games")
+    assert response.status_code==200
+    data=response.json()
+    assert len(data)==2
+
+    assert data[0]["id"]=="prisoners_dilemma"
+    assert data[0]["actions"]==["cooperate","defect"]
+    assert data[1]["id"]=="matching_pennies"
+    assert data[1]["actions"]==["heads","tails"]

@@ -38,7 +38,20 @@ def health_check():
     return {
         "status":"healthy",
     }
-
+@app.get("/games")
+def get_games():
+    games={
+        "prisoners_dilemma": create_prisoners_dilemma(),
+        "matching_pennies": create_matching_pennies(),
+    }
+    return [
+        {
+            "id": game_id,
+            "name": game.name,
+            "actions": game.actions,
+        }
+        for game_id,game in games.items()
+    ]
 @app.post("/simulate")
 def simulate(request: SimulationRequest):
     games={
