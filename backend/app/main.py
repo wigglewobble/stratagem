@@ -13,6 +13,7 @@ from game_engine.strategies import(
 from game_engine.simulation import run_simulation
 from game_engine.statistics import calculate_statistics
 from game_engine.nash_equilibrium import find_pure_nash_equilibria
+from game_engine.mixed_nash import find_mixed_nash_equilibrium
 app=FastAPI(
     title="Stratagem API",
     description="Backend API for the Stratagem Game Theory Simulator",
@@ -84,4 +85,5 @@ def simulate(request: SimulationRequest):
         "simulation":result,
         "statistics":statistics,
         "pure_nash_equilibria":find_pure_nash_equilibria(game),
+        "mixed_nash_equilibrium": find_mixed_nash_equilibrium(game),
     }
