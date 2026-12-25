@@ -90,6 +90,25 @@ export default function Library({ catalog, setGameIndex, setTournamentIndex, des
           {study === i && <Study game={game} strategies={catalog.strategies[game.id]} />}
         </Fragment>
       ))}
+      <section className="upcoming-games" aria-labelledby="upcoming-title">
+        <div>
+          <h2 id="upcoming-title">More games coming soon</h2>
+          <p>We’re planning new simulations to explore how different rules shape strategic choices.</p>
+        </div>
+        <svg viewBox="0 -22 440 172" fill="none" aria-hidden="true">
+          {['var(--gold)', 'var(--a)'].map((color, i) => (
+            <g key={color} stroke={color} transform={i ? 'translate(0 128) scale(1 -1)' : undefined}>
+              {Array.from({ length: 17 }, (_, n) => (
+                <path
+                  key={n}
+                  opacity={0.18 + n / 42}
+                  d={`M0 64 C130 ${126 - 3 * n} 135 ${-85 + 7 * n} 237 64 S370 ${106 - n * 5} 440 45`}
+                />
+              ))}
+            </g>
+          ))}
+        </svg>
+      </section>
     </main>
   )
 }
