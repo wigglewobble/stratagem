@@ -1,122 +1,134 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { Match, Tournament, Matrix } from './Results'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+async function request(path, signal, body) {
+  const response = await fetch('/' + path, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+    ...(body && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok || !data) {
+    throw new Error(typeof data?.detail === 'string' ? data.detail : 'Check the API connection and try again.')
+  }
+  return data
 }
 
-export default App
+function Experiment({ game, strategies, tournament }) {
+  const ids = strategies.map(s => s.id)
+  const names = Object.fromEntries(strategies.map(s => [s.id, s.name]))
+  const [pair, setPair] = useState(['tit_for_tat', 'random'])
+  const [selected, setSelected] = useState(ids)
+  const [rounds, setRounds] = useState('50')
+  const [run, setRun] = useState(() => tournament ? null : {
+    game: game.id, rounds: 50, strategy_a: pair[0], strategy_b: pair[1],
+  })
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const busy = run && !result && !error
+
+  useEffect(() => {
+    if (!run) return
+    const controller = new AbortController()
+    request(tournament ? 'tournament' : 'simulate', controller.signal, run)
+      .then(setResult)
+      .catch(err => { if (!controller.signal.aborted) setError(err.message) })
+    return () => controller.abort()
+  }, [run, tournament])
+
+  function submit(event) {
+    event.preventDefault()
+    setError('')
+    setResult(null)
+    setRun({
+      game: game.id, rounds: Number(rounds),
+      ...(tournament ? { strategies: selected } : { strategy_a: pair[0], strategy_b: pair[1] }),
+    })
+  }
+
+  return <main>
+    <aside>
+      <form onSubmit={submit}>
+        <h2>{tournament ? 'Tournament setup' : 'Match setup'}</h2>
+        <fieldset disabled={!!busy}>
+          {tournament ? <>
+            <legend>Strategies · choose at least two</legend>
+            {strategies.map(({id, name}) => <label className="check" key={id}>
+              <input type="checkbox" checked={selected.includes(id)} onChange={e =>
+                setSelected(e.target.checked ? [...selected, id] : selected.filter(s => s !== id))} />
+              {name}
+            </label>)}
+          </> : pair.map((value, i) => <label key={i}>
+            <span className={'dot p' + i} />Player {i ? 'B' : 'A'}
+            <select aria-label={i ? 'Player B' : 'Player A'} value={value} onChange={e => setPair(pair.map((s, j) => j === i ? e.target.value : s))}>
+              {strategies.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>)}
+          {(!tournament ? pair : selected).includes('tit_for_tat') &&
+            <p>Tit for Tat starts with {names[ids[0]]}, then copies the opponent’s last move.</p>}
+          <label>Rounds per match
+            <input type="number" required min="1" max="10000" value={rounds} onChange={e => setRounds(e.target.value)} />
+          </label>
+          <button className="primary" disabled={tournament && selected.length < 2}>
+            {busy ? 'Running…' : tournament ? 'Run tournament' : 'Run simulation'} <span>→</span>
+          </button>
+        </fieldset>
+      </form>
+      <Matrix game={game} names={names} />
+    </aside>
+    <div className="results" aria-live="polite">
+      {error && <section role="alert">{error} Retry with the run button.</section>}
+      {busy && <section>Calculating scores…</section>}
+      {!run && <section><h2>Round robin</h2>
+        <p>Run a tournament to rank the selected strategies by total score. Each plays itself and every other entrant. Asymmetric games include both seat orders.</p>
+      </section>}
+      {result && (tournament
+        ? <Tournament data={result} names={names} />
+        : <Match data={result} names={names} />)}
+    </div>
+  </main>
+}
+
+export default function App() {
+  const [catalog, setCatalog] = useState(null)
+  const [gameIndex, setGameIndex] = useState(0)
+  const [tournament, setTournament] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    Promise.all(['games', 'strategies'].map(path => request(path, controller.signal)))
+      .then(([games, strategies]) => setCatalog({ games, strategies }))
+      .catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [])
+
+  const game = catalog?.games[gameIndex]
+  return <>
+    <header><div className="wrap">
+      <strong><img src="./favicon.svg" width="34" alt="" />Stratagem</strong>
+      <a href="/docs" target="_blank" rel="noreferrer">API docs ↗</a>
+    </div></header>
+    <div className="wrap">
+      {failed ? <section role="alert">Unable to load games. Check the API connection. <button onClick={() => location.reload()}>Retry</button></section>
+      : !game ? <p>Loading games…</p> : <>
+        <div className="toolbar">
+          <div><small>Game theory simulator</small>
+            <h1><select aria-label="Game" value={gameIndex} onChange={e => setGameIndex(Number(e.target.value))}>
+              {catalog.games.map((g, i) => <option key={g.id} value={i}>{g.name}</option>)}
+            </select></h1>
+          </div>
+          <nav aria-label="Mode">
+            <button aria-pressed={!tournament} onClick={() => setTournament(false)}>Head to head</button>
+            <button aria-pressed={tournament} onClick={() => setTournament(true)}>Tournament</button>
+          </nav>
+        </div>
+        <Experiment key={game.id + tournament} game={game} strategies={catalog.strategies[game.id]} tournament={tournament} />
+      </>}
+    </div>
+  </>
+}

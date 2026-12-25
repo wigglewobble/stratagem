@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from game_engine.games import create_matching_pennies, create_prisoners_dilemma
@@ -10,6 +13,9 @@ from game_engine.strategies import AlwaysChoose, RandomStrategy, TitForTat
 from game_engine.tournament import run_tournament
 
 app = FastAPI(title="Stratagem API", description="Game Theory Simulator", version="0.2.0")
+frontend = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (frontend / "index.html").is_file():
+    app.mount("/lab", StaticFiles(directory=frontend, html=True), name="lab")
 
 GAMES = {
     "prisoners_dilemma": create_prisoners_dilemma(),
