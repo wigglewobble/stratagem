@@ -2,7 +2,7 @@
 # Python
 backend/.venv/
 backend/__pycache__/
-backend/.pytest_cache/
+.pytest_cache/
 backend/*.pyc
 
 # Node
