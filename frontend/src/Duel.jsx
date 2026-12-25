@@ -1,3 +1,4 @@
+import useUniverse from './useUniverse'
 import { memo, useId, useState } from 'react'
 
 // A low-discrepancy spherical mesh projected onto the front hemisphere.
@@ -189,26 +190,42 @@ function Link({ d, color, id, show, active, width = 2, flow }) {
         strokeWidth={width}
         className={active ? 'radiant' : ''}
       />
-      {active && (
+      {
         <path
           d={d}
           stroke="#fff4d7"
-          opacity=".9"
+          opacity={active ? 0.9 : 0}
           strokeDasharray="5 24"
           className={flow ? 'flow' : ''}
           strokeWidth="2"
         />
-      )}
+      }
       <path d={d} stroke="transparent" strokeWidth="20" pointerEvents="stroke" />
     </g>
   )
 }
 
-export default function Duel({ names, pair, recorded, replay, cell, preview, select, openPlayer }) {
+export default function Duel({
+  player,
+  names,
+  pair,
+  recorded,
+  replay,
+  cell,
+  preview,
+  select,
+  openPlayer,
+}) {
   const [hover, setHover] = useState(null)
   const { frame, round, end, playing, outcomes } = replay
   const current = preview ?? cell
   const active = current ? current.i * 2 + current.j : frame.index
+  const target = player !== null ? 4 + player : cell ? 2 * cell.i + cell.j : null
+  const hovered = hover === 'A' ? 4 : hover === 'B' ? 5 : typeof hover === 'number' ? hover : null
+  const { stage, canvas, mode, reset, center } = useUniverse(
+    { active, hover: hovered, outcomes, end, pair, playing },
+    target,
+  )
   const row = frame.row
   const pending = pair.some((s, i) => s !== recorded[i])
   const describe = (o) =>
@@ -258,39 +275,42 @@ export default function Duel({ names, pair, recorded, replay, cell, preview, sel
         frame.counts[frame.index] +
         ' occurrences so far'
       )
-    return 'Select a player or outcome · Nodes show match frequency and payoff (A, B)'
+    return 'Select a player or outcome · Larger halos mean more rounds in the full match · Points (A, B)'
   }
   return (
-    <div className="system">
-      <div className="surface universe">
+    <div className="system" data-mode={mode}>
+      <div className="camera-bar">
+        <span>
+          {mode === 'space'
+            ? matchMedia('(pointer:coarse)').matches
+              ? 'Drag to orbit · Pinch to zoom · Two fingers to pan'
+              : 'Drag to orbit · Scroll to zoom · Shift-drag to pan'
+            : mode === 'flat'
+              ? '2D view · Select an object'
+              : 'Preparing 3D view…'}
+        </span>
+        {mode === 'space' && (
+          <>
+            <button onClick={center} title="Focus selection" aria-label="Focus selection">
+              ◎
+            </button>
+            <button onClick={reset} title="Home" aria-label="Reset camera">
+              ↺ Reset
+            </button>
+          </>
+        )}
+      </div>
+      <div
+        key={mode === 'flat' ? 'flat' : 'webgl'}
+        ref={stage}
+        className="surface universe"
+        tabIndex={0}
+        role="group"
+        aria-label="Strategic universe. Use arrows to orbit, Shift and arrows to pan, plus and minus to zoom, Home to reset."
+      >
+        <canvas ref={canvas} aria-hidden="true" />
         <svg viewBox="0 0 900 520" aria-hidden="true">
-          <Background />
-          <g
-            transform="rotate(9 450 260)"
-            fill="none"
-            onPointerEnter={() => setHover('orbit')}
-            onPointerLeave={() => setHover(null)}
-          >
-            <ellipse
-              cx="450"
-              cy="260"
-              rx="365"
-              ry="204"
-              stroke="url(#meridian)"
-              opacity=".82"
-              pathLength="100"
-              strokeDasharray={(100 * round) / end + ' 100'}
-            />
-            <ellipse
-              className="progress-track"
-              cx="450"
-              cy="260"
-              rx="365"
-              ry="204"
-              stroke="transparent"
-              strokeWidth="14"
-            />
-          </g>
+          {mode !== 'space' && <Background />}
           {nodes.map(([x, y], i) => {
             const o = outcomes[i]
             return (
@@ -300,7 +320,7 @@ export default function Duel({ names, pair, recorded, replay, cell, preview, sel
                 color={colors[i]}
                 id={i}
                 show={setHover}
-                active={active === i}
+                active={hovered === null ? active === i : hovered === i}
                 width={1 + (4 * o.rounds.length) / end}
                 flow={playing && frame.index === i}
               />
@@ -311,19 +331,11 @@ export default function Duel({ names, pair, recorded, replay, cell, preview, sel
             const color = i ? 'var(--b)' : 'var(--a)'
             return (
               <g key={i}>
-                <g stroke={color} opacity=".24" fill="none" pointerEvents="none">
-                  {list(17, (j) => (
-                    <path
-                      key={j}
-                      d={`M${x} ${y + 5 * (j - 8)} C${x + (i ? -143 : 143)} ${y - (j - 8) * 7} ${i ? 563 : 337} ${260 + (j - 8) * 6} 450 260`}
-                    />
-                  ))}
-                </g>
-                <Planet side={i} strategy={pair[i]} />
+                {mode !== 'space' && <Planet side={i} strategy={pair[i]} />}
                 <Link
                   d={d}
                   color={color}
-                  active={!!row}
+                  active={hovered === null ? !!row : hovered === 4 + i}
                   show={setHover}
                   width={3}
                   flow={playing}
@@ -337,7 +349,10 @@ export default function Duel({ names, pair, recorded, replay, cell, preview, sel
           <button
             key={i}
             style={position(pos)}
+            data-body={4 + i}
             className={'planet p' + i}
+            onPointerEnter={() => setHover(i ? 'B' : 'A')}
+            onPointerLeave={() => setHover(null)}
             aria-label={'Inspect player ' + (i ? 'B' : 'A') + ', ' + names[pair[i]]}
             onClick={() => openPlayer(i)}
           >
@@ -351,6 +366,7 @@ export default function Duel({ names, pair, recorded, replay, cell, preview, sel
           return (
             <button
               key={i}
+              data-body={i}
               className="satellite beacon"
               style={{ ...position(pos), '--beam': colors[i] }}
               data-lit={active === i}
@@ -381,6 +397,7 @@ export default function Duel({ names, pair, recorded, replay, cell, preview, sel
           )
         })}
         <button
+          data-body="6"
           className="nucleus"
           title={playing ? 'Pause' : 'Play rounds'}
           aria-label={playing ? 'Pause replay' : 'Play rounds'}

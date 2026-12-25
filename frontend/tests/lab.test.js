@@ -251,3 +251,122 @@ test('replay one shared history through players, orbits, matrix, timeline and ch
   assert.match(await page.locator('.match-detail').innerText(), /Match 3/)
   assert.deepEqual(errors, [])
 })
+
+async function openLab(t, options = {}, flat = false) {
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ reducedMotion: 'reduce', ...options })
+  page.setDefaultTimeout(12000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  t.after(() => assert.deepEqual(errors, []))
+  if (flat)
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === 'webgl2' ? null : original.call(this, type, ...args)
+      }
+    })
+  await page.goto(process.env.LAB_URL || 'http://127.0.0.1:8000/lab/')
+  await page
+    .locator(flat ? '.system[data-mode=flat]' : '.system[data-mode=space] [data-camera]')
+    .waitFor()
+  return page
+}
+
+const home = '0.000,0.000,0.000,0.000,1.000'
+async function changed(page, index, baseline = 0) {
+  await page.waitForFunction(
+    ([i, n]) =>
+      Math.abs(Number(document.querySelector('.universe').dataset.camera.split(',')[i]) - n) > 0.01,
+    [index, baseline],
+  )
+}
+async function reset(page) {
+  await page.getByLabel('Reset camera').click()
+  await page.waitForFunction((v) => document.querySelector('.universe').dataset.camera === v, home)
+}
+test('orbit, pan, zoom, reset and focus the equilibrium', async (t) => {
+  const p = await openLab(t)
+  const stage = p.locator('.universe')
+  const { x, y } = await stage.boundingBox()
+  const initial = await p.locator('.connection path').first().getAttribute('d')
+  await p.mouse.move(x + 20, y + 30)
+  await p.mouse.down()
+  await p.mouse.move(x + 120, y + 90, { steps: 4 })
+  await p.mouse.up()
+  await changed(p, 0)
+  await changed(p, 1)
+  assert.notEqual(await p.locator('.connection path').first().getAttribute('d'), initial)
+  await p.mouse.wheel(0, -100)
+  await changed(p, 4, 1)
+  await p.keyboard.down('Shift')
+  await p.mouse.down()
+  await p.mouse.move(x + 65, y + 45)
+  await p.mouse.up()
+  await p.keyboard.up('Shift')
+  await changed(p, 2)
+  await reset(p)
+  await stage.press('ArrowLeft')
+  await changed(p, 0)
+  await stage.press('Home')
+  await p.getByLabel('Explain equilibrium').click()
+  await changed(p, 3)
+  assert.equal(await p.locator('.satellite').last().getAttribute('aria-pressed'), 'true')
+  assert.match(await p.locator('.proof').textContent(), /A switches alone/)
+  await reset(p)
+  await p.getByLabel('Focus selection').click()
+  await changed(p, 3)
+})
+
+test('mobile touch rotation and pinch zoom', async (t) => {
+  const p = await openLab(t, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  const session = await p.context().newCDPSession(p)
+  const box = await p.locator('.universe').boundingBox()
+  const touch = (type, ...xs) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: xs.map((x, id) => ({ x: x + box.x, y: box.y + 80, id: id + 1 })),
+    })
+  await touch('touchStart', 40)
+  await touch('touchMove', 120)
+  await touch('touchEnd')
+  await changed(p, 0)
+  await reset(p)
+  await touch('touchStart', 130, 220)
+  await touch('touchMove', 80, 270)
+  await touch('touchEnd')
+  await changed(p, 4, 1)
+  await reset(p)
+  await p.locator('.planet').first().tap()
+  await p.getByLabel('Inspected strategy').waitFor()
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+})
+
+test('fallback interaction, history filters, tournament sequence and interactive lessons', async (t) => {
+  const p = await openLab(t, {}, true)
+  await p.locator('.satellite').first().click()
+  assert.equal(await p.locator('.matrix td button').first().getAttribute('aria-pressed'), 'true')
+  await p.locator('nav a[href="#analytics"]').click()
+  await p.locator('.filter select').selectOption('0')
+  const rows = await p.locator('.sheet tbody td:nth-child(4)').allTextContents()
+  for (const row of rows) {
+    const [a, b] = row.split(', ')
+    assert.equal(a, b)
+  }
+  if (!rows.length) await p.getByText('No rounds match this filter.').waitFor()
+  await p.locator('nav a[href="#tournament"]').click()
+  await p.getByText('Run tournament').click()
+  await p.locator('.progression summary').click()
+  await p.getByLabel('Inspect match', { exact: true }).press('Home')
+  assert.match(await p.locator('.match-detail').innerText(), /Match 1 /)
+  assert.match(await p.locator('.progression .row').innerText(), /300/)
+  await p.locator('nav a[href="#library"]').click()
+  await p.locator('.study-button').last().click()
+  await p.getByText('Switch A', { exact: false }).first().click()
+  assert.equal(await p.locator('.matrix td button').nth(2).getAttribute('aria-pressed'), 'true')
+  await p.locator('.lesson input').fill('75')
+  assert.match(await p.locator('.lesson label').innerText(), /Heads · 0.50/)
+  await p.getByLabel('Explain equilibrium').click()
+  await p.locator('.proof').waitFor()
+})

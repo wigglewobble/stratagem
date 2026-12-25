@@ -1,3 +1,7 @@
+import Library from './Library'
+import { strategyText } from './strategyText'
+import { TournamentReplay } from './TournamentReplay'
+import { useAtmosphere } from './useAtmosphere'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { Scores, Match, Tournament, Matrix, Frequency } from './Results'
 import Duel, { Landscape } from './Duel'
@@ -9,6 +13,7 @@ import './motion.css'
 import { useReplay } from './useReplay'
 import { Transport, PlayerInspector } from './Replay'
 import './Universe.css'
+import './Stage.css'
 
 // Only snapshot named elements on repeat runs. Keep input and navigation synchronous.
 function updateResults(commit) {
@@ -44,13 +49,7 @@ function Guide({ strategies }) {
           <div className="definition" key={id}>
             <span>0{i + 1}</span>
             <h3>{name}</h3>
-            <p>
-              {id === 'random'
-                ? 'Chooses an action at random each round.'
-                : id === 'tit_for_tat'
-                  ? `Starts with ${strategies[0].name}, then repeats the opponent’s previous action.`
-                  : `Plays ${name} every round, regardless of the opponent’s moves.`}
-            </p>
+            <p>{strategyText({ id, name }, strategies)}</p>
           </div>
         ))}
       </dialog>
@@ -111,6 +110,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
   const playerTrigger = useRef(null)
   function openPlayer(i) {
     if (busy) return
+    setCell(null)
     playerTrigger.current = document.activeElement
     pause()
     setPlayer(i)
@@ -125,11 +125,12 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
   }
   function inspect(value) {
     replay.seek(value)
-    setCell(null)
+    if (!analytics) setCell(null)
     setPreview(null)
   }
   function chooseCell(next) {
     pause()
+    setPlayer(null)
     setPreview(null)
     setCell(next)
   }
@@ -231,7 +232,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
           onSubmit={submit}
           aria-label={tournament ? 'Tournament setup' : 'Match setup'}
         >
-          <small>{tournament ? 'Tournament setup' : 'Strategic simulation'}</small>
+          <small>{tournament ? 'Tournament setup' : 'Game theory simulator'}</small>
           {picker}
           {tournament && <Landscape reverse={game.id === 'matching_pennies'} />}
           <fieldset disabled={!!busy}>
@@ -391,7 +392,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                   />
                 ) : (
                   <Duel
-                    key={result.request.sequence}
+                    player={player}
                     names={names}
                     replay={controls}
                     pair={pair}
@@ -404,6 +405,14 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                 )}
                 {tournament && (
                   <div className="brief">
+                    {result && (
+                      <TournamentReplay
+                        data={result.data}
+                        names={names}
+                        index={matchup}
+                        choose={setMatchup}
+                      />
+                    )}
                     <h3>
                       {result && focus
                         ? names[focus] + ' · ' + traced.length + ' appearances'
@@ -478,6 +487,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
               inspect={inspect}
               replay={replay}
               outcome={outcome}
+              pinned={cell}
               sequence={result.request.sequence}
               data={result.data}
               names={names}
@@ -489,6 +499,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
 }
 
 export default function App() {
+  useAtmosphere()
   const [catalog, setCatalog] = useState(null)
   const [simulationIndex, setSimulationIndex] = useState(0)
   const [chosenTournament, setTournamentIndex] = useState(null)
@@ -598,43 +609,12 @@ export default function App() {
             )
           })}
           {page === 'library' && (
-            <main className="library">
-              <div className="page-title">
-                <small>Strategy collection</small>
-                <h1>Game library</h1>
-              </div>
-              {catalog.games.map((g, i) => (
-                <article key={g.id}>
-                  <small>Game 0{i + 1}</small>
-                  <Landscape reverse={i === 1} />
-                  <h2>{g.name.replace("'", '’')}</h2>
-                  <p>{description(g)}</p>
-                  <dl>
-                    <div>
-                      <dt>Actions</dt>
-                      <dd>
-                        {catalog.strategies[g.id]
-                          .filter((s) => g.actions.includes(s.id))
-                          .map((s) => s.name)
-                          .join(' / ')}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Equilibrium</dt>
-                      <dd>{g.mixed_nash_equilibrium ? 'Mixed strategy' : 'Pure strategy'}</dd>
-                    </div>
-                  </dl>
-                  <div className="row">
-                    <a className="primary" href="#simulate" onClick={() => setGameIndex(i)}>
-                      Simulate <Icon name="right" />
-                    </a>
-                    <a href="#tournament" onClick={() => setTournamentIndex(i)}>
-                      Tournament <Icon name="external" />
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </main>
+            <Library
+              catalog={catalog}
+              description={description}
+              setGameIndex={setGameIndex}
+              setTournamentIndex={setTournamentIndex}
+            />
           )}
           <footer>
             <Guide strategies={catalog.strategies[game.id]} />

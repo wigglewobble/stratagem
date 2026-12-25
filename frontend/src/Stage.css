@@ -1,0 +1,263 @@
+.camera-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+  min-height: 34px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.camera-bar span {
+  margin-right: auto;
+}
+.camera-bar button {
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  border-radius: 18px;
+  color: var(--gold);
+}
+.camera-bar button:first-of-type {
+  font-size: 19px;
+}
+.universe {
+  overflow: hidden;
+  isolation: isolate;
+}
+.universe canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.system[data-mode='space'] .universe {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.system[data-mode='space'] .universe:active {
+  cursor: grabbing;
+}
+.system[data-mode='space'] .universe button {
+  scale: var(--depth);
+  transform-origin: 0 0;
+  transition:
+    color 0.18s,
+    box-shadow 0.18s;
+}
+.system[data-mode='space'] .universe .satellite {
+  background: radial-gradient(circle, #000f, #0009 58%, transparent 72%);
+  border: none;
+  box-shadow: none;
+}
+.system[data-mode='space'] .universe .satellite[data-lit='true'] {
+  outline-offset: 3px;
+}
+.system[data-mode='space'] .universe svg {
+  position: relative;
+}
+.system[data-mode='space'] .universe .planet {
+  background: radial-gradient(circle, #000 0%, #000d 44%, transparent 68%);
+}
+.simulate[data-expanded='true'] .arena {
+  width: min(100%, max(520px, calc((100svh - 315px) * 1.73)));
+}
+.simulate .run-help {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.simulate .arena {
+  width: 100%;
+}
+@media (max-width: 800px) {
+  .simulate[data-expanded='true'] .arena {
+    width: 100%;
+  }
+  .camera-bar span {
+    font-size: 11px;
+  }
+  .camera-bar {
+    margin: 0 0 14px;
+  }
+  .system .universe {
+    margin: 0 0 10px;
+  }
+}
+@media (max-width: 560px) {
+  .system[data-mode='space'] .universe .satellite {
+    background: radial-gradient(circle, #000, #000d 55%, transparent 74%);
+    box-shadow: inset 0 0 6px var(--beam);
+  }
+  .camera-bar {
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .system[data-mode='space'] .universe button {
+    transition: none;
+  }
+}
+:is(article, .primary, .lesson, .matrix, .sheet, .match) {
+  position: relative;
+}
+[data-light]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(240px at var(--mx) var(--my), #ffd89a10, transparent);
+  border-radius: inherit;
+}
+.equilibrium-toggle,
+.study-button,
+summary {
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 14px;
+}
+.equilibrium-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+}
+.equilibrium-toggle span:last-child {
+  margin-left: auto;
+}
+.proof,
+.progression,
+.filter,
+.lesson {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.proof,
+.progression {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.progression input,
+.lesson input {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  accent-color: var(--gold);
+}
+.tournament .arena .progression .row {
+  position: static;
+  padding: 3px 0;
+}
+.tournament .arena > .row {
+  position: static;
+  margin: 0 0 44px;
+}
+.tournament .surface .match-detail {
+  top: -40px;
+}
+.progression {
+  margin-bottom: 22px;
+}
+.system[data-mode='flat'] canvas {
+  display: none;
+}
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0;
+  color: var(--muted);
+}
+.filter select {
+  width: auto;
+}
+.study-button {
+  margin: 20px 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.library article.opened {
+  grid-column: 1/-1;
+}
+.opened .landscape {
+  height: 110px;
+}
+.study {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) 1fr;
+  gap: 5vw;
+  margin: 22px 0 45px;
+}
+.study aside {
+  grid-area: auto;
+  position: sticky;
+  top: 24px;
+  align-self: start;
+}
+.library .matrix h2,
+.lesson h3 {
+  font: 26px var(--serif);
+  margin: 0 0 12px;
+}
+.lesson h3:not(:first-child) {
+  margin-top: 32px;
+}
+.lesson details {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.lesson p {
+  margin: 12px 0;
+}
+.deviations {
+  display: flex;
+  gap: 12px;
+}
+.deviations button {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.deviations b {
+  color: var(--gold);
+  display: block;
+}
+.deviations button:hover {
+  border-color: var(--gold);
+}
+@media (max-width: 760px) {
+  .study {
+    grid-template-columns: 100%;
+  }
+  .study aside {
+    position: static;
+  }
+  .library article.opened {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .study,
+  .proof,
+  details[open] > p {
+    animation: appear 0.35s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .lesson details {
+      animation: appear linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}

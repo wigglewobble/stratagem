@@ -1,3 +1,4 @@
+import { Equilibrium } from './Lessons'
 import { memo, useState } from 'react'
 import Icon from './Icon'
 import Chart from './Chart'
@@ -34,10 +35,10 @@ export function Matrix({
   replay,
   analytics,
 }) {
-  const { actions, payoffs, pure_nash_equilibria: pure, mixed_nash_equilibrium: mixed } = game
+  const { actions, payoffs, pure_nash_equilibria: pure } = game
   const current = preview ?? cell
   const row = history?.[inspected - 1]
-  const visits = current && replay.outcomes?.[current.i * 2 + current.j].rounds
+  const visits = current && replay?.outcomes?.[current.i * 2 + current.j].rounds
   return (
     <aside>
       <section className="matrix">
@@ -109,29 +110,7 @@ export function Matrix({
           )}
         </div>
       </section>
-      <section className={mixed ? 'nash mixed' : 'nash'}>
-        <h3>
-          <span className="key" />
-          Nash equilibrium
-        </h3>
-
-        {pure.map(([a, b]) => (
-          <p key={a + b}>
-            ({names[a]}, {names[b]})
-          </p>
-        ))}
-        {mixed &&
-          Object.values(mixed).map((distribution, i) => (
-            <p key={i}>
-              {i ? 'B' : 'A'} ·{' '}
-              {Object.entries(distribution)
-                .map(([id, p]) => names[id] + ' ' + 100 * p + '%')
-                .join(', ')}
-            </p>
-          ))}
-        {!mixed && !pure.length && <p>No unique equilibrium found.</p>}
-        <small>Neither player can gain by switching strategies alone in a single round.</small>
-      </section>
+      <Equilibrium game={game} names={names} cell={cell} choose={setCell} />
       {analytics && history && <Distribution actions={actions} names={names} history={history} />}
     </aside>
   )
@@ -203,6 +182,7 @@ export function Match({
   sequence,
   inspect,
   outcome,
+  pinned,
   analytics,
   highlight,
   setHighlight,
@@ -256,16 +236,29 @@ export function Match({
         )}
       </section>
       {analytics && (
-        <History key={sequence} sim={sim} names={names} inspect={inspect} round={replay.round} />
+        <History
+          outcome={pinned}
+          key={sequence + '-' + (pinned ? pinned.a + pinned.b : 'all')}
+          sim={sim}
+          names={names}
+          inspect={inspect}
+          round={replay.round}
+        />
       )}
     </>
   )
 }
 
-const History = memo(function History({ sim, names, inspect, round }) {
+const History = memo(function History({ sim, names, inspect, round, outcome }) {
   const [page, setPage] = useState(0)
   const size = 10
-  const pages = Math.ceil(sim.rounds / size)
+  const [filter, setFilter] = useState(outcome ? 'selected' : 'all')
+  const rows = sim.history.filter((r) => {
+    if (filter === 'selected') return outcome?.a === r.action_a && outcome.b === r.action_b
+    if (filter === 'all') return true
+    return Math.sign(r.payoff_a - r.payoff_b) === Number(filter)
+  })
+  const pages = Math.max(1, Math.ceil(rows.length / size))
   return (
     <section className="sheet">
       <div className="row">
@@ -284,6 +277,27 @@ const History = memo(function History({ sim, names, inspect, round }) {
           </button>
         </div>
       </div>
+      <label className="filter">
+        Show{' '}
+        <select
+          value={filter}
+          onChange={(e) => {
+            setPage(0)
+            setFilter(e.target.value)
+          }}
+        >
+          <option value="all">All rounds</option>
+          {outcome && (
+            <option value="selected">
+              {names[outcome.a]} / {names[outcome.b]}
+            </option>
+          )}
+          <option value="1">A wins</option>
+          <option value="-1">B wins</option>
+          <option value="0">Ties</option>
+        </select>
+        {rows.length} rounds · CSV includes all
+      </label>
       <table>
         <thead>
           <tr>
@@ -294,7 +308,12 @@ const History = memo(function History({ sim, names, inspect, round }) {
           </tr>
         </thead>
         <tbody key={page} className="history">
-          {sim.history.slice(page * size, (page + 1) * size).map((r, i) => (
+          {!rows.length && (
+            <tr>
+              <td colSpan={4}>No rounds match this filter.</td>
+            </tr>
+          )}
+          {rows.slice(page * size, (page + 1) * size).map((r, i) => (
             <tr key={r.round} style={{ '--order': i }}>
               <td>
                 <button
