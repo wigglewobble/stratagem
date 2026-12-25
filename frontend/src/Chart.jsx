@@ -22,20 +22,20 @@ function buildSeries(history) {
   return {scores, ticks, x, y, lines}
 }
 
-export default function Chart({history}) {
+export default function Chart({history, highlight}) {
   const {scores, ticks, x, y, lines} = useMemo(() => buildSeries(history), [history])
   const [cursor, setCursor] = useState(null)
   const end = history.length
-  const round = cursor ?? end
+  const round = Math.min(cursor ?? end, end)
   const steps = Math.min(5, end)
   const [a,b] = scores[round]
-  return <div className="plot">
+  return <div className="plot" data-highlight={highlight}>
     {ticks.map(n => <div key={n} className="gridline" style={{top:y(n)+'%'}}><span>{n}</span></div>)}
     {Array.from({length: steps + 1}, (_, i) => {
       const t = Math.round(end * i / steps)
       return <span key={t} className="tick" style={{left:x(t)+'%'}}>{t}</span>
     })}
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
+    <svg style={{viewTransitionName:'curves'}} viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
       aria-label="Cumulative points by round. Player A solid, player B dashed.">
       {lines.map((points,i) => <polyline key={i} className={'p'+i} stroke="currentColor" fill="none"
         vectorEffect="non-scaling-stroke" strokeWidth="2.5" strokeLinejoin="round"

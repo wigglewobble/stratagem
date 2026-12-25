@@ -1,0 +1,126 @@
+/* Shared controls and resting states work without motion. */
+:root {
+  --quick: 150ms;
+  --enter: 340ms;
+  --ease: cubic-bezier(.2,.72,.2,1);
+  --spring: cubic-bezier(.22,1.36,.36,1);
+  view-transition-name: none;
+}
+.guide-button, .legend button { background: transparent; border: 0; color: var(--muted); padding: 5px }
+.guide-button { margin: -4px }
+dialog {
+  width: min(440px, 92vw);
+  padding: 24px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  color: var(--ink);
+  box-shadow: 0 18px 52px #12261d26;
+}
+dialog::backdrop { background: #10211c66 }
+.definition { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule) }
+.definition p { margin-top: 4px }
+.legend { gap: 5px }
+.legend button { font-weight: 500; gap: 0 }
+.legend button:before { margin-bottom: 0 }
+.legend button[aria-pressed=true] { background: #e5eee8; color: var(--ink) }
+.plot[data-highlight="0"] .p1, .plot[data-highlight="1"] .p0 { opacity: .22 }
+.export { font-size: 12px; padding: 6px 9px; gap: 6px }
+.export .icon { width: 15px }
+.matrix td { padding: 0 }
+.matrix button {
+  border: none;
+  width: 100%;
+  justify-content: center;
+  padding: 12px 1px;
+  background: transparent;
+  border-radius: 0;
+}
+.matrix button:focus-visible { outline-offset: -3px }
+.matrix button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--pine) }
+.outcome { background: var(--paper); padding: 10px }
+.results[aria-busy=true] section { opacity: .64 }
+.pending, .primary { position: relative; overflow: hidden }
+.primary:disabled { opacity: .7 }
+nav { position: relative }
+nav button { flex: 1; white-space: nowrap }
+nav button[aria-pressed=true] { box-shadow: none }
+nav::after { content: ""; position: absolute; left: 0; bottom: 0; width: calc((100% - 30px)/2); height: 3px; background: var(--pine) }
+nav:has(button:last-child[aria-pressed=true])::after { transform: translateX(calc(100% + 30px)) }
+@media (max-width: 820px) {
+  nav::after { width: calc((100% - 8px)/2) }
+  nav:has(button:last-child[aria-pressed=true])::after { transform: translateX(calc(100% + 8px)) }
+}
+@media (max-width: 480px) {
+  .sheet .row { padding-block: 14px }
+  .pager { width: 100% }
+  .pager .export { margin-right: auto }
+  .pager button { min-height: 36px }
+}
+
+.hint-slot { display: grid; grid-template-rows: 1fr }
+.hint-slot > div { overflow: hidden }
+.hint-slot[aria-hidden=true] { grid-template-rows: 0fr; opacity: 0 }
+@keyframes enter {
+  from { opacity: 0; transform: translateY(8px) }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(4px) scale(.97) }
+}
+@keyframes draw {
+  from { clip-path: inset(-6px 100% -6px -6px) }
+  to { clip-path: inset(-6px) }
+}
+@keyframes fade { from { opacity: 0 } }
+@keyframes progress {
+  from { transform: translateX(-100%) }
+  to { transform: translateX(290%) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hint-slot { transition: grid-template-rows 220ms var(--ease), opacity var(--quick) }
+  button, select, input, header a, tbody tr {
+    transition: color var(--quick), background-color var(--quick), border-color var(--quick),
+      box-shadow var(--quick), transform 240ms var(--spring);
+  }
+  button:active:enabled { transform: scale(.97) }
+  nav::after { transition: transform var(--enter) var(--ease) }
+  .primary:hover:enabled .icon { transform: translateX(2px) }
+  h1:hover .icon { transform: translateY(2px) }
+  .icon, .matrix button [aria-hidden] { transition: transform 260ms var(--spring) }
+  .matrix button:is(:hover,:focus-visible) span { transform: scale(1.12) }
+  .matrix button[aria-pressed=true] span { transform: scale(1.08) }
+  .matrix button span, .history tr { animation: rise 240ms var(--ease) calc(var(--order) * 18ms) backwards }
+  .equilibrium, .key { animation: fade 420ms var(--ease) 160ms backwards }
+  .toolbar p, form, .results section, .matrix, .outcome { animation: enter var(--enter) var(--ease) backwards }
+  .results section { transition: opacity var(--quick) }
+  .results section + section, .matrix { animation-delay: 65ms }
+  .score { animation: rise var(--enter) var(--ease) 50ms backwards }
+  .score.p1 { animation-delay: 95ms }
+  .plot svg { animation: draw 560ms var(--ease) 120ms backwards }
+  .marker { animation: fade 180ms ease 490ms backwards }
+  .plot .p0, .plot .p1 { transition: opacity 180ms }
+  .track span { animation: draw 420ms var(--ease) backwards }
+  .pending::after, main:has(.results[aria-busy=true]) .primary::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 36%;
+    height: 3px;
+    background: #88bea6;
+    animation: progress 1s ease-in-out infinite;
+  }
+  dialog, dialog::backdrop {
+    transition: opacity 180ms, transform 260ms var(--ease), display 260ms allow-discrete, overlay 260ms allow-discrete;
+    opacity: 0;
+  }
+  dialog { transform: translateY(10px) scale(.985) }
+  dialog[open], dialog[open]::backdrop { opacity: 1; transform: none }
+  @starting-style {
+    dialog[open], dialog[open]::backdrop { opacity: 0 }
+    dialog[open] { transform: translateY(10px) scale(.985) }
+  }
+  ::view-transition { pointer-events: none }
+  ::view-transition-group(*) { animation-duration: var(--enter); animation-timing-function: var(--ease) }
+  ::view-transition-new(score-a), ::view-transition-new(score-b) { animation: enter var(--enter) var(--ease) }
+  ::view-transition-new(curves) { animation: draw 440ms var(--ease) }
+}

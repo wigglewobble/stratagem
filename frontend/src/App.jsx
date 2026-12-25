@@ -1,7 +1,38 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Match, Tournament, Matrix } from './Results'
 import Icon from './Icon'
+import { flushSync } from 'react-dom'
 import './App.css'
+import './motion.css'
+
+// Only snapshot named elements on repeat runs. Keep input and navigation synchronous.
+function updateResults(commit) {
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.startViewTransition(() => flushSync(commit))
+  } else {
+    commit()
+  }
+}
+
+function Guide({strategies}) {
+  const dialog = useRef(null)
+  return <>
+    <button type="button" className="guide-button" aria-label="Strategy guide" aria-haspopup="dialog"
+      onClick={() => dialog.current.showModal()}><Icon name="info" /></button>
+    <dialog ref={dialog} aria-labelledby="guide-title">
+      <div className="row">
+        <h2 id="guide-title">Strategy guide</h2>
+        <button type="button" onClick={() => dialog.current.close()}>Close</button>
+      </div>
+      {strategies.map(({id,name}) => <div className="definition" key={id}>
+        <h3>{name}</h3>
+        <p>{id === 'random' ? 'Chooses an action at random each round.'
+          : id === 'tit_for_tat' ? `Starts with ${strategies[0].name}, then repeats the opponent’s previous action.`
+          : `Plays ${name} every round, regardless of the opponent’s moves.`}</p>
+      </div>)}
+    </dialog>
+  </>
+}
 
 async function request(path, signal, body) {
   const response = await fetch('/' + path, {
@@ -26,35 +57,50 @@ function Experiment({ game, strategies, tournament }) {
   const [selected, setSelected] = useState(ids)
   const [rounds, setRounds] = useState('50')
   const [run, setRun] = useState(() => tournament ? null : {
-    game: game.id, rounds: 50, strategy_a: pair[0], strategy_b: pair[1],
+    sequence: 0,
+    body: {game: game.id, rounds: 50, strategy_a: pair[0], strategy_b: pair[1]},
   })
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
-  const busy = run && !result && !error
+  const showHint = (tournament ? selected : pair).includes('tit_for_tat')
+  const busy = !!run && result?.request !== run && !error
 
   useEffect(() => {
     if (!run) return
     const controller = new AbortController()
-    request(tournament ? 'tournament' : 'simulate', controller.signal, run)
-      .then(setResult)
-      .catch(err => { if (!controller.signal.aborted) setError(err.message) })
+    request(tournament ? 'tournament' : 'simulate', controller.signal, run.body)
+      .then(data => {
+        const commit = () => {
+          if (!controller.signal.aborted) setResult({request: run, data})
+        }
+        if (run.repeat) updateResults(commit)
+        else commit()
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setResult(null)
+          setError(err.message)
+        }
+      })
     return () => controller.abort()
   }, [run, tournament])
 
   function submit(event) {
     event.preventDefault()
     setError('')
-    setResult(null)
-    setRun({
+    const next = {
       game: game.id, rounds: Number(rounds),
       ...(tournament ? { strategies: selected } : { strategy_a: pair[0], strategy_b: pair[1] }),
-    })
+    }
+    setRun({body: next, repeat: !!result, sequence: (run?.sequence ?? 0) + 1})
   }
 
   return <main>
     <aside>
       <form onSubmit={submit}>
-        <h2><Icon name="controls" />{tournament ? 'Tournament setup' : 'Match setup'}</h2>
+        <div className="row"><h2><Icon name="controls" />{tournament ? 'Tournament setup' : 'Match setup'}</h2>
+          <Guide strategies={strategies} />
+        </div>
         <fieldset disabled={!!busy}>
           {tournament ? <>
             <legend>Strategies · select at least two</legend>
@@ -69,8 +115,9 @@ function Experiment({ game, strategies, tournament }) {
               {strategies.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>)}
-          {(!tournament ? pair : selected).includes('tit_for_tat') &&
-            <p className="hint"><Icon name="info" />Tit for Tat starts with {names[ids[0]]}, then copies the opponent’s last move.</p>}
+          <div className="hint-slot" aria-hidden={!showHint}>
+            <div><p className="hint"><Icon name="info" />Tit for Tat starts with {names[ids[0]]}, then copies the opponent’s last move.</p></div>
+          </div>
           <label>Rounds per match <span className="limit">1 – 10,000</span>
             <input type="number" required min="1" max="10000" value={rounds} onChange={e => setRounds(e.target.value)} />
           </label>
@@ -81,15 +128,15 @@ function Experiment({ game, strategies, tournament }) {
       </form>
       <Matrix game={game} names={names} />
     </aside>
-    <div className="results" aria-live="polite">
+    <div className="results" aria-live="polite" aria-busy={busy}>
       {error && <section role="alert">{error} Retry with the run button.</section>}
-      {busy && <section>Calculating scores…</section>}
+      {busy && !result && <section className="pending">Calculating scores…</section>}
       {!run && <section className="empty"><Icon name="cup" /><h2>Round robin</h2>
         <p>Run a tournament to rank the selected strategies by total score. Each plays itself and every other entrant. Asymmetric games include both seat orders.</p>
       </section>}
       {result && (tournament
-        ? <Tournament data={result} names={names} />
-        : <Match data={result} names={names} />)}
+        ? <Tournament data={result.data} names={names} />
+        : <Match sequence={result.request.sequence} data={result.data} names={names} />)}
     </div>
   </main>
 }
@@ -127,7 +174,7 @@ export default function App() {
               {catalog.games.map((g, i) => <option key={g.id} value={i}>{g.name}</option>)}
             </select>
           </h1>
-          <p>{game.id === 'matching_pennies'
+          <p key={game.id}>{game.id === 'matching_pennies'
             ? 'Player A wins when the coins match. Player B wins when they differ.'
             : 'Explore how cooperation and defection shape outcomes over repeated rounds.'}</p>
         </div>

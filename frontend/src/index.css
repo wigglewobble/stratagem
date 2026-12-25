@@ -41,3 +41,5 @@ th, td { padding: 11px var(--pad); border-bottom: 1px solid var(--rule) }
 th { font-size: 12px; color: var(--muted); background: #f8f9f6 }
 tr:last-child td { border-bottom: 0 }
 tbody tr:hover { background: #f8faf7 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
