@@ -52,6 +52,33 @@ def get_games():
         }
         for game_id,game in games.items()
     ]
+@app.get("/strategies")
+def get_strategies():
+    games={
+        "prisoners_dilemma":create_prisoners_dilemma(),
+        "matching_pennies": create_matching_pennies(),
+    }
+    result={}
+    for game_id,game in games.items():
+        strategies=[
+            {
+                "id": str(action),
+                "name": str(action).replace("_"," ").title(),
+            }
+            for action in game.actions
+        ]
+        strategies.extend([
+            {
+                "id":  "random",
+                "name": "Random",
+            },
+            {
+                "id":"tit_for_tat",
+                "name":"Tit for Tat",
+            },
+        ])
+        result[game_id]=strategies
+    return result
 @app.post("/simulate")
 def simulate(request: SimulationRequest):
     games={
