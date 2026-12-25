@@ -10,7 +10,10 @@ export function useAtmosphere() {
       active = null
     }
     function move(e) {
-      const next = media.matches && e.target.closest('article,.primary,.lesson,.matrix,.sheet,.match')
+      const next =
+        media.matches &&
+        (e.target.closest('.library article') ||
+          e.target.closest('.primary,.lesson,.matrix,.sheet,.match'))
       if (next !== active) clear()
       if (!next) return
       active = next
@@ -19,6 +22,10 @@ export function useAtmosphere() {
         const box = next.getBoundingClientRect()
         next.style.setProperty('--mx', e.clientX - box.left + 'px')
         next.style.setProperty('--my', e.clientY - box.top + 'px')
+        if (next.matches('.library article')) {
+          next.style.setProperty('--tilt-x', (e.clientX - box.left) / box.width - 0.5)
+          next.style.setProperty('--tilt-y', (e.clientY - box.top) / box.height - 0.5)
+        }
         next.setAttribute('data-light', '')
       })
     }

@@ -46,7 +46,24 @@ export default function Library({ catalog, setGameIndex, setTournamentIndex, des
       </div>
       {catalog.games.map((game, i) => (
         <Fragment key={game.id}>
-          <article>
+          <article data-game={game.id}>
+            <div className="game-frame" aria-hidden="true" />
+            <div className="game-mark" aria-hidden="true">
+              <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" strokeWidth="1.5">
+                {game.id === 'matching_pennies' ? (
+                  <>
+                    <ellipse cx="23" cy="24" rx="16" ry="19" transform="rotate(-25 23 24)" />
+                    <ellipse cx="41" cy="24" rx="16" ry="19" transform="rotate(25 41 24)" />
+                    <path d="M41 5c16 0 20 23 3 35M23 5C7 5 3 28 20 40" opacity=".55" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M30 13 18 5 3 24l15 19 20-25M34 35l12 8 15-19L46 5 26 30" />
+                    <path d="M24 17l-6-4-9 11 9 11 20-25M40 31l6 4 9-11-9-11-20 25" opacity=".55" />
+                  </>
+                )}
+              </svg>
+            </div>
             <div className="game-copy">
               <small>{game.mixed_nash_equilibrium ? 'Mixed' : 'Pure'} equilibrium</small>
               <h2>{game.name.replace("'", '’')}</h2>
@@ -55,10 +72,10 @@ export default function Library({ catalog, setGameIndex, setTournamentIndex, des
             <PayoffAtlas game={game} strategies={catalog.strategies[game.id]} />
             <div className="row">
               <a className="primary" href="#simulate" onClick={() => setGameIndex(i)}>
-                Simulate <Icon name="right" />
+                <Icon name="play" /> Simulate
               </a>
               <a href="#tournament" onClick={() => setTournamentIndex(i)}>
-                Tournament <Icon name="external" />
+                <Icon name="cup" /> Tournament
               </a>
             </div>
             <button

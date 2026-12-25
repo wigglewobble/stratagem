@@ -1,6 +1,5 @@
 import '@fontsource-variable/dm-sans'
 import '@fontsource/jetbrains-mono/latin-400.css'
-import '@fontsource/dm-serif-display/latin-400.css'
 import { Component, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

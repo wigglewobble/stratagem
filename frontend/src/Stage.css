@@ -192,7 +192,7 @@ summary {
 }
 .library .matrix h2,
 .lesson h3 {
-  font: 22px/1.25 var(--serif);
+  font: 600 20px/1.3 var(--sans);
   margin: 0 0 12px;
 }
 .lesson h3:not(:first-child) {

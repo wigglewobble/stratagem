@@ -3,9 +3,7 @@ header {
   height: 74px;
 }
 nav a {
-  font:
-    500 14px 'DM Sans Variable',
-    sans-serif;
+  font: 500 14px var(--sans);
   padding-top: 0;
 }
 nav a .icon {
@@ -35,9 +33,7 @@ nav a[aria-current] {
   background: #060b0b;
   border-radius: 11px;
   height: 44px;
-  font:
-    15px 'DM Sans Variable',
-    sans-serif;
+  font: 15px var(--sans);
 }
 .simulate .player:nth-child(2) select {
   border-color: #75552d;
@@ -136,7 +132,7 @@ nav a[aria-current] {
   text-shadow: 0 1px 4px black;
 }
 .planet strong {
-  font: 5cqw var(--serif);
+  font: 550 5cqw var(--sans);
   color: currentColor;
   line-height: 1;
 }
@@ -526,7 +522,7 @@ nav a[aria-current] {
     display: block;
     text-align: center;
     margin: 4px auto 19px;
-    font: 25px var(--serif);
+    font: 600 23px/1.2 var(--sans);
   }
   .simulate .picker h1 {
     font-size: 24px;
@@ -564,9 +560,7 @@ nav a[aria-current] {
   pointer-events: stroke;
 }
 .matrix button.visit {
-  font:
-    13px 'DM Sans Variable',
-    sans-serif;
+  font: 13px var(--sans);
   height: auto;
   border: 0;
   justify-content: start;
@@ -587,7 +581,7 @@ nav a[aria-current] {
 .simulate[data-expanded='true'] .compact-name {
   display: block;
   text-align: center;
-  font: 24px var(--serif);
+  font: 600 22px/1.2 var(--sans);
   margin: 6px 0 14px;
 }
 .simulate[data-expanded='true'] .transport {
