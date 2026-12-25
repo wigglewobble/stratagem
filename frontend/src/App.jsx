@@ -6,6 +6,9 @@ import Icon from './Icon'
 import { flushSync } from 'react-dom'
 import './App.css'
 import './motion.css'
+import { useReplay } from './useReplay'
+import { Transport, PlayerInspector } from './Replay'
+import './Universe.css'
 
 // Only snapshot named elements on repeat runs. Keep input and navigation synchronous.
 function updateResults(commit) {
@@ -91,7 +94,45 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
   )
   const [result, setResult] = useState(null)
   const [cell, setCell] = useState(null)
-  const [inspected, inspect] = useState(null)
+  const [expanded, setExpanded] = useState(false)
+  const [player, setPlayer] = useState(null)
+  const [matchup, setMatchup] = useState(null)
+  const history = result?.data.simulation?.history
+  const replay = useReplay(game, history, visible && page === 'simulate')
+  const { start, pause } = replay
+  const controls = {
+    ...replay,
+    seek: inspect,
+    toggle: () => {
+      setCell(null)
+      replay.toggle()
+    },
+  }
+  const playerTrigger = useRef(null)
+  function openPlayer(i) {
+    if (busy) return
+    playerTrigger.current = document.activeElement
+    pause()
+    setPlayer(i)
+  }
+  function closePlayer() {
+    setPlayer(null)
+    playerTrigger.current?.focus()
+  }
+  function change(i, value) {
+    pause()
+    setPair(pair.map((s, j) => (j === i ? value : s)))
+  }
+  function inspect(value) {
+    replay.seek(value)
+    setCell(null)
+    setPreview(null)
+  }
+  function chooseCell(next) {
+    pause()
+    setPreview(null)
+    setCell(next)
+  }
   const [preview, setPreview] = useState(null)
   const [error, setError] = useState('')
   const [highlight, setHighlight] = useState(null)
@@ -104,7 +145,12 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
     request(tournament ? 'tournament' : 'simulate', controller.signal, run.body)
       .then((data) => {
         const commit = () => {
-          if (!controller.signal.aborted) setResult({ request: run, data })
+          if (!controller.signal.aborted) {
+            setResult({ request: run, data })
+            start(
+              !tournament && run.sequence > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+            )
+          }
         }
         if (run.repeat) updateResults(commit)
         else commit()
@@ -116,7 +162,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
         }
       })
     return () => controller.abort()
-  }, [run, tournament])
+  }, [run, tournament, start])
 
   function submit(event) {
     event.preventDefault()
@@ -126,8 +172,12 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
       })
     }
     if (tournament) pinGame()
+    setExpanded(false)
     setError('')
-    inspect(null)
+    pause()
+    setCell(null)
+    setPlayer(null)
+    setMatchup(null)
     setFocus(null)
     const next = {
       game: game.id,
@@ -140,22 +190,31 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
   useEffect(() => {
     function clearInspection() {
       setPreview(null)
-      inspect(null)
+      setExpanded(false)
+      pause()
+      setPlayer(null)
     }
     window.addEventListener('hashchange', clearInspection)
     return () => window.removeEventListener('hashchange', clearInspection)
-  }, [])
+  }, [pause])
   if (!visible) return null
   const traced = result?.data.matches?.filter((m) => m.strategy_a === focus || m.strategy_b === focus)
-  const history = result?.data.simulation?.history
+
   const outcome = preview ?? cell
   function selectNode(index) {
     const i = Math.floor(index / 2),
       j = index % 2
-    setCell(cell?.i === i && cell.j === j ? null : { i, j, a: game.actions[i], b: game.actions[j] })
+    chooseCell(cell?.i === i && cell.j === j ? null : { i, j, a: game.actions[i], b: game.actions[j] })
   }
   return (
-    <main key={page} className={page}>
+    <main
+      key={page}
+      className={page}
+      data-expanded={expanded}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && player === null) setExpanded(false)
+      }}
+    >
       {analytics && (
         <div className="page-title">
           <small>Match analytics</small>
@@ -166,10 +225,15 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
         </div>
       )}
       {!analytics && (
-        <form onSubmit={submit} aria-label={tournament ? 'Tournament setup' : 'Match setup'}>
-          <small>{tournament ? 'Tournament setup' : 'Active simulation'}</small>
+        <form
+          id="setup"
+          hidden={player !== null}
+          onSubmit={submit}
+          aria-label={tournament ? 'Tournament setup' : 'Match setup'}
+        >
+          <small>{tournament ? 'Tournament setup' : 'Strategic simulation'}</small>
           {picker}
-          <Landscape reverse={game.id === 'matching_pennies'} />
+          {tournament && <Landscape reverse={game.id === 'matching_pennies'} />}
           <fieldset disabled={!!busy}>
             {tournament ? (
               <div className="entrants" role="group" aria-label="Strategies">
@@ -196,7 +260,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                   <select
                     aria-label={i ? 'Player B' : 'Player A'}
                     value={value}
-                    onChange={(e) => setPair(pair.map((s, j) => (j === i ? e.target.value : s)))}
+                    onChange={(e) => change(i, e.target.value)}
                   >
                     {strategies.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -213,7 +277,10 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                 className="swap"
                 aria-label="Swap strategies"
                 title="Swap strategies"
-                onClick={() => setPair([pair[1], pair[0]])}
+                onClick={() => {
+                  pause()
+                  setPair([pair[1], pair[0]])
+                }}
               >
                 <Icon name="swap" />
               </button>
@@ -232,6 +299,14 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
               </button>
               <input
                 id="rounds"
+                onInvalid={(event) => {
+                  if (player === null && !expanded) return
+                  event.preventDefault()
+                  const input = event.currentTarget
+                  setPlayer(null)
+                  setExpanded(false)
+                  requestAnimationFrame(() => input.reportValidity())
+                }}
                 type="number"
                 required
                 min="1"
@@ -253,22 +328,38 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
               {busy ? 'Running…' : tournament ? 'Run tournament' : 'Run simulation'}
             </button>
           </fieldset>
+          {!tournament && <p className="run-help">Run a match, then replay each round.</p>}
         </form>
       )}
+      {player !== null && result && (
+        <PlayerInspector
+          side={player}
+          key={player}
+          replay={replay}
+          recorded={result.data[player ? 'strategy_b' : 'strategy_a']}
+          pair={pair}
+          change={change}
+          names={names}
+          strategies={strategies}
+          close={closePlayer}
+        />
+      )}
       <Matrix
+        replay={replay}
         game={game}
         names={names}
         history={history}
         cell={cell}
-        setCell={setCell}
+        setCell={chooseCell}
         preview={preview}
         setPreview={setPreview}
-        inspected={inspected}
+        inspected={replay.round}
         analytics={analytics}
       />
       <div className="results" aria-busy={busy}>
         {(!analytics || !result) && (
           <section ref={arena} className="arena" aria-label={game.name}>
+            {!tournament && <div className="compact-name">{game.name.replace("'", '’')}</div>}
             <div className="row">
               <h2>{tournament ? 'Tournament network' : 'Strategic interaction'}</h2>
               <span className="sr-only" data-error={!!error} role="status">
@@ -295,15 +386,20 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                     setFocus={setFocus}
                     matches={result?.data.matches}
                     standings={result?.data.leaderboard}
+                    matchup={matchup}
+                    selectMatch={setMatchup}
                   />
                 ) : (
                   <Duel
                     key={result.request.sequence}
-                    history={history}
-                    outcome={outcome}
-                    inspected={inspected}
-                    highlight={highlight}
-                    onHighlight={setHighlight}
+                    names={names}
+                    replay={controls}
+                    pair={pair}
+                    recorded={[result.data.strategy_a, result.data.strategy_b]}
+                    openPlayer={openPlayer}
+                    cell={cell}
+                    preview={preview}
+                    select={selectNode}
                   />
                 )}
                 {tournament && (
@@ -317,7 +413,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                     </h3>
                     <p>
                       {result
-                        ? 'Select an entrant to trace matches. Thicker links show larger winning margins.'
+                        ? 'Select a link to inspect a match or an entrant to trace opponents. Thicker links indicate larger margins.'
                         : 'Each strategy plays itself and every other entrant. Asymmetric games include both seat orders.'}
                     </p>
                   </div>
@@ -328,8 +424,21 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
         )}
         {!tournament && result && (
           <>
+            {!analytics && (
+              <Transport
+                replay={controls}
+                expanded={expanded}
+                expand={() => {
+                  setExpanded(!expanded)
+                  window.scrollTo(0, 0)
+                }}
+              />
+            )}
             <section className="score-panel">
-              <h2>Match results</h2>
+              <div className="row">
+                <h2>Match results</h2>
+                <small>Final</small>
+              </div>
               <Scores data={result.data} names={names} />
               {!analytics && (
                 <a href="#analytics">
@@ -337,24 +446,37 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                 </a>
               )}
             </section>
-            <Frequency
-              history={history}
-              names={names}
-              game={game}
-              outcome={outcome}
-              select={selectNode}
-            />
+            {analytics && (
+              <Frequency
+                history={history}
+                outcomes={replay.outcomes}
+                names={names}
+                game={game}
+                outcome={outcome}
+                select={selectNode}
+              />
+            )}
           </>
         )}
         {result &&
           (tournament ? (
-            <Tournament focus={focus} data={result.data} names={names} />
+            <Tournament
+              matchup={matchup}
+              selectMatch={(i) => {
+                setMatchup(i)
+                arena.current?.scrollIntoView({ block: 'center' })
+              }}
+              focus={focus}
+              data={result.data}
+              names={names}
+            />
           ) : (
             <Match
               analytics={analytics}
               highlight={highlight}
               setHighlight={setHighlight}
               inspect={inspect}
+              replay={replay}
               outcome={outcome}
               sequence={result.request.sequence}
               data={result.data}
@@ -413,6 +535,9 @@ export default function App() {
         <nav aria-label="Workspace">
           {pages.map((id) => (
             <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
+              <Icon
+                name={{ simulate: 'orbit', tournament: 'cup', analytics: 'chart', library: 'book' }[id]}
+              />
               {id}
             </a>
           ))}

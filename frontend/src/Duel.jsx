@@ -1,7 +1,7 @@
-import { memo, useId, useMemo } from 'react'
+import { memo, useId, useState } from 'react'
 
 // A low-discrepancy spherical mesh projected onto the front hemisphere.
-// Mesh vertices are geometry. Bright orbit marks encode round outcomes.
+
 const list = (n, fn) => Array.from({ length: n }, (_, i) => fn(i))
 const rad = Math.PI * 2
 const fract = (n) => n - Math.floor(n)
@@ -26,10 +26,10 @@ const edges = mesh
   )
   .join('')
 
-const Sphere = memo(function Sphere({ side }) {
+const Sphere = memo(function Sphere() {
   const id = useId()
   return (
-    <g transform={side ? 'translate(516 273) scale(.98) rotate(142)' : 'translate(252 221) scale(1.09)'}>
+    <g>
       <defs>
         <radialGradient id={id}>
           <stop stopColor="#000" />
@@ -76,156 +76,322 @@ const Sphere = memo(function Sphere({ side }) {
   )
 })
 
-const Field = memo(function Field() {
+const nodes = [
+  [450, 56],
+  [666, 113],
+  [234, 407],
+  [450, 464],
+]
+const players = [
+  [163, 211],
+  [737, 309],
+]
+const colors = ['#6bf0c2', '#ffb35e', '#eda674', '#e4ece5']
+const position = ([x, y]) => ({ left: x / 9 + '%', top: y / 5.2 + '%' })
+const strategyRing = {
+  tit_for_tat: '1 0',
+  random: '2 7',
+  cooperate: '18 5',
+  defect: '30 4 3 4',
+  heads: '18 5',
+  tails: '30 4 3 4',
+}
+
+const Background = memo(function Background() {
   return (
     <g>
       <defs>
         <filter id="blur" x="-100%" y="-100%" width="300%" height="300%">
           <feGaussianBlur stdDeviation="3.4" />
         </filter>
-        <linearGradient id="exchange">
-          <stop stopColor="#19e8e0" />
-          <stop offset=".31" stopColor="#3bfff4" />
-          <stop offset=".55" stopColor="#fff1df" />
-          <stop offset=".83" stopColor="#ffab53" />
-          <stop offset="1" stopColor="#ff872b" />
+        <linearGradient id="meridian">
+          <stop stopColor="var(--a)" />
+          <stop offset=".5" stopColor="#ffe9bb" />
+          <stop offset="1" stopColor="var(--b)" />
         </linearGradient>
-        {['#08dbde', '#ff8b2a'].map((color, i) => (
-          <radialGradient key={i} id={'haze' + i}>
-            <stop stopColor={color} stopOpacity=".19" />
-            <stop offset=".57" stopColor={color} stopOpacity=".16" />
-            <stop offset="1" stopColor={color} stopOpacity="0" />
+        {['#02f0d9', '#ff921c', '#f6d285'].map((c, i) => (
+          <radialGradient key={i} id={'light' + i}>
+            <stop stopColor={c} stopOpacity=".16" />
+            <stop offset=".55" stopColor={c} stopOpacity=".17" />
+            <stop offset="1" stopColor={c} stopOpacity="0" />
           </radialGradient>
         ))}
       </defs>
-      <g fill="none" stroke="url(#exchange)">
-        {[196, 219, 236].map((r, i) => (
-          <circle key={i} cx="380" cy="248" r={r} opacity={i === 2 ? 0.3 : 0.12} strokeWidth=".7" />
-        ))}
-        {[178, 246, 309].map((rx, i) => (
-          <ellipse key={i} cx="380" cy="467" rx={rx} ry={rx / 9} opacity=".17" strokeWidth=".7" />
-        ))}
-        {list(6, (i) => (
-          <ellipse
-            key={i}
-            cx="380"
-            cy="248"
-            rx={351 + i * 2}
-            ry={55 + i * 2}
-            transform={'rotate(' + (-9 - i * 0.5) + ' 380 248)'}
-            strokeWidth={i === 3 ? 1.8 : 0.65}
-            opacity={i === 3 ? 0.9 : 0.26}
-          />
-        ))}
-        <ellipse
-          cx="380"
-          cy="248"
-          rx="357"
-          ry="61"
-          color="#efa758"
-          transform="rotate(-10.5 380 248)"
-          strokeDasharray="83 204 2 95"
-          className="radiant moving"
-          strokeWidth="2.6"
-        />
-      </g>
-      <ellipse cx="382" cy="480" rx="202" ry="15" fill="url(#haze0)" />
-      {list(440, (i) => {
+      <ellipse
+        cx="450"
+        cy="260"
+        rx="365"
+        ry="204"
+        fill="none"
+        stroke="url(#meridian)"
+        opacity=".36"
+        transform="rotate(9 450 260)"
+      />
+      {list(300, (i) => {
         const t = noise(i) * rad,
-          r = 92 + noise(i + 41) ** 3 * 270
-        const x = 380 + r * Math.cos(t)
+          r = 110 + noise(i + 41) ** 2 * 310
         return (
           <circle
             key={i}
-            cx={x}
-            cy={248 + r * 0.64 * Math.sin(t)}
-            r={i % 33 ? 0.7 : 1.35}
-            opacity={noise(i + 16) * 0.76}
-            fill={x < 375 ? 'var(--a)' : 'var(--b)'}
+            cx={450 + r * Math.cos(t)}
+            cy={260 + r * 0.58 * Math.sin(t)}
+            r={i % 19 ? 0.85 : 1.7}
+            fill={i % 2 ? '#ffdb92' : '#fffcf3'}
+            opacity={noise(i + 11) * 0.55}
           />
         )
       })}
-      <g fill="none" stroke="url(#exchange)">
-        {list(45, (i) => {
-          const t = i / 44
-          return (
-            <path
-              key={i}
-              d={`M280 ${119 + 197 * t} C${379 + 63 * t} ${144 + 277 * t},${362 + 89 * t} ${400 - 293 * t},530 ${367 - 190 * t}`}
-              opacity={i % 9 ? 0.35 : 0.8}
-              strokeWidth={i % 9 ? 0.56 : 1.15}
-            />
-          )
-        })}
-      </g>
-      {[0, 1].map((i) => (
-        <g key={i} color={i ? '#ff9a3d' : '#24e6e5'}>
-          <circle cx={i ? 516 : 252} cy={i ? 273 : 221} r="179" fill={'url(#haze' + i + ')'} />
-          <Sphere side={i} />
+      <g transform="translate(450 260)" color="#fbd692">
+        <circle r="159" fill="url(#light2)" />
+        <g transform="scale(.85)">
+          <Sphere />
         </g>
-      ))}
+      </g>
     </g>
   )
 })
 
-export default function Duel({ history, inspected, outcome, highlight, onHighlight }) {
-  const marks = useMemo(() => {
-    const points = []
-    const step = Math.ceil(history.length / 160)
-    for (let i = 0; i < history.length; i += step) {
-      const t = (rad * i) / history.length - Math.PI / 2
-      points.push({ row: history[i], x: 380 + 236 * Math.cos(t), y: 248 + 236 * Math.sin(t) })
-    }
-    return points
-  }, [history])
+const Planet = memo(function Planet({ side, strategy }) {
   return (
-    <div className="surface duel">
-      <svg
-        viewBox="0 0 760 510"
-        role="img"
-        aria-label={
-          history.length > 160
-            ? 'Outer ring shows sampled round winners. Full results in Analytics.'
-            : 'Outer ring shows round winners, turquoise for A, amber for B and champagne for ties.'
-        }
-      >
-        <Field />
-        {marks.map(({ row, x, y }) => {
-          const match = !outcome || (row.action_a === outcome.a && row.action_b === outcome.b)
-          return (
-            <circle
-              key={row.round}
-              cx={x}
-              cy={y}
-              fill={
-                row.payoff_a === row.payoff_b
-                  ? '#ffe9cd'
-                  : row.payoff_a > row.payoff_b
-                    ? 'var(--a)'
-                    : 'var(--b)'
-              }
-              r={outcome && match ? 3 : 1.45}
-              opacity={match ? 0.95 : 0.09}
+    <g transform={'translate(' + players[side].join(' ') + ')'} color={side ? '#ffa23e' : '#29e6d8'}>
+      <circle r="161" fill={'url(#light' + side + ')'} />
+      <g transform={'rotate(' + (side ? 146 : 0) + ') scale(.83)'}>
+        <Sphere />
+      </g>
+      <g transform={'rotate(' + (side ? -9 : 10) + ')'} stroke="currentColor" fill="none">
+        <ellipse rx="137" ry="21" opacity=".44" />
+        <ellipse
+          rx="129"
+          ry="19"
+          strokeWidth="2.6"
+          className="radiant"
+          strokeDasharray={strategyRing[strategy]}
+        />
+        {strategy === 'tit_for_tat' && <ellipse rx="122" ry="16" strokeWidth="1.5" />}
+      </g>
+    </g>
+  )
+})
+
+function Link({ d, color, id, show, active, width = 2, flow }) {
+  return (
+    <g
+      className="connection"
+      color={color}
+      fill="none"
+      onPointerEnter={() => show(id)}
+      onPointerLeave={() => show(null)}
+    >
+      <path
+        d={d}
+        stroke="currentColor"
+        opacity={active ? 0.84 : 0.31}
+        strokeWidth={width}
+        className={active ? 'radiant' : ''}
+      />
+      {active && (
+        <path
+          d={d}
+          stroke="#fff4d7"
+          opacity=".9"
+          strokeDasharray="5 24"
+          className={flow ? 'flow' : ''}
+          strokeWidth="2"
+        />
+      )}
+      <path d={d} stroke="transparent" strokeWidth="20" pointerEvents="stroke" />
+    </g>
+  )
+}
+
+export default function Duel({ names, pair, recorded, replay, cell, preview, select, openPlayer }) {
+  const [hover, setHover] = useState(null)
+  const { frame, round, end, playing, outcomes } = replay
+  const current = preview ?? cell
+  const active = current ? current.i * 2 + current.j : frame.index
+  const row = frame.row
+  const pending = pair.some((s, i) => s !== recorded[i])
+  const describe = (o) =>
+    names[o.a] +
+    ' / ' +
+    names[o.b] +
+    ' · ' +
+    o.rounds.length +
+    ' of ' +
+    end +
+    ' rounds · Payoff ' +
+    o.payoff.join(', ')
+  const action = (i) => names[row?.[i ? 'action_b' : 'action_a']] ?? 'Ready'
+  function explanation() {
+    if (typeof hover === 'number') return describe(outcomes[hover])
+    if (hover === 'orbit') return 'Match progress · Round ' + round + ' of ' + end
+    if (hover) {
+      const i = hover === 'A' ? 0 : 1
+      return (
+        'Player ' +
+        hover +
+        ' · ' +
+        names[recorded[i]] +
+        ' · ' +
+        action(i) +
+        (row ? ' · ' + [row.payoff_a, row.payoff_b][i] + ' pts' : '')
+      )
+    }
+    if (current) return describe(outcomes[active])
+    if (pending)
+      return (
+        'Recorded match · ' +
+        names[recorded[0]] +
+        ' vs ' +
+        names[recorded[1]] +
+        '. Run again to apply changes.'
+      )
+    if (playing && row)
+      return (
+        'Round ' +
+        round +
+        ' · ' +
+        action(0) +
+        ' / ' +
+        action(1) +
+        ' · ' +
+        frame.counts[frame.index] +
+        ' occurrences so far'
+      )
+    return 'Select a player or outcome · Nodes show match frequency and payoff (A, B)'
+  }
+  return (
+    <div className="system">
+      <div className="surface universe">
+        <svg viewBox="0 0 900 520" aria-hidden="true">
+          <Background />
+          <g
+            transform="rotate(9 450 260)"
+            fill="none"
+            onPointerEnter={() => setHover('orbit')}
+            onPointerLeave={() => setHover(null)}
+          >
+            <ellipse
+              cx="450"
+              cy="260"
+              rx="365"
+              ry="204"
+              stroke="url(#meridian)"
+              opacity=".82"
+              pathLength="100"
+              strokeDasharray={(100 * round) / end + ' 100'}
             />
+            <ellipse
+              className="progress-track"
+              cx="450"
+              cy="260"
+              rx="365"
+              ry="204"
+              stroke="transparent"
+              strokeWidth="14"
+            />
+          </g>
+          {nodes.map(([x, y], i) => {
+            const o = outcomes[i]
+            return (
+              <Link
+                key={i}
+                d={`M450 260 Q${450 + (x - 450) * 0.26 + (i === 0 ? -45 : i === 3 ? 45 : 0)} ${y} ${x} ${y}`}
+                color={colors[i]}
+                id={i}
+                show={setHover}
+                active={active === i}
+                width={1 + (4 * o.rounds.length) / end}
+                flow={playing && frame.index === i}
+              />
+            )
+          })}
+          {players.map(([x, y], i) => {
+            const d = `M${x} ${y} Q${(450 + x) / 2} ${y} 450 260`
+            const color = i ? 'var(--b)' : 'var(--a)'
+            return (
+              <g key={i}>
+                <g stroke={color} opacity=".24" fill="none" pointerEvents="none">
+                  {list(17, (j) => (
+                    <path
+                      key={j}
+                      d={`M${x} ${y + 5 * (j - 8)} C${x + (i ? -143 : 143)} ${y - (j - 8) * 7} ${i ? 563 : 337} ${260 + (j - 8) * 6} 450 260`}
+                    />
+                  ))}
+                </g>
+                <Planet side={i} strategy={pair[i]} />
+                <Link
+                  d={d}
+                  color={color}
+                  active={!!row}
+                  show={setHover}
+                  width={3}
+                  flow={playing}
+                  id={i ? 'B' : 'A'}
+                />
+              </g>
+            )
+          })}
+        </svg>
+        {players.map((pos, i) => (
+          <button
+            key={i}
+            style={position(pos)}
+            className={'planet p' + i}
+            aria-label={'Inspect player ' + (i ? 'B' : 'A') + ', ' + names[pair[i]]}
+            onClick={() => openPlayer(i)}
+          >
+            <strong>{i ? 'B' : 'A'}</strong>
+            {names[pair[i]]}
+            <span>{pair[i] !== recorded[i] ? 'Next run' : action(i)}</span>
+          </button>
+        ))}
+        {nodes.map((pos, i) => {
+          const o = outcomes[i]
+          return (
+            <button
+              key={i}
+              className="satellite beacon"
+              style={{ ...position(pos), '--beam': colors[i] }}
+              data-lit={active === i}
+              data-nash={o.nash}
+              aria-pressed={cell?.i === o.i && cell.j === o.j}
+              aria-label={
+                names[o.a] +
+                ' / ' +
+                names[o.b] +
+                ', ' +
+                o.rounds.length +
+                ' rounds, payoff ' +
+                o.payoff.join(', ') +
+                (o.nash ? ', equilibrium' : '')
+              }
+              onPointerEnter={() => setHover(i)}
+              onPointerLeave={() => setHover(null)}
+              onClick={() => {
+                setHover(null)
+                select(i)
+              }}
+            >
+              {names[o.a][0]} / {names[o.b][0]}
+              <b>{((100 * o.rounds.length) / end).toFixed(1)}%</b>
+              <span className="sr-only">{o.rounds.length}</span>
+              <em>{o.payoff.join(', ')}</em>
+            </button>
           )
         })}
-      </svg>
-      {['A', 'B'].map((name, i) => (
         <button
-          key={i}
-          className={'orb p' + i}
-          aria-pressed={highlight === i}
-          title={'Highlight player ' + name + ' on the chart'}
-          aria-label={'Highlight player ' + name}
-          onClick={() => onHighlight(highlight === i ? null : i)}
+          className="nucleus"
+          title={playing ? 'Pause' : 'Play rounds'}
+          aria-label={playing ? 'Pause replay' : 'Play rounds'}
+          onClick={replay.toggle}
         >
-          {name}
+          <small>Round {round}</small>
+          <strong>{row ? action(0)[0] + ' / ' + action(1)[0] : 'Start'}</strong>
+          <span>{row ? row.payoff_a + ', ' + row.payoff_b : '—'}</span>
         </button>
-      ))}
-      <div className="dial" data-long={(inspected ?? history.length) >= 1000}>
-        {inspected ?? history.length}
-        <small>{inspected != null ? 'Round' : 'Rounds'}</small>
       </div>
+      <div className="explain">{explanation()}</div>
     </div>
   )
 }

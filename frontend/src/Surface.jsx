@@ -1,3 +1,4 @@
+import { useState } from 'react'
 const tau = 2 * Math.PI
 const fixed = (n) => n.toFixed(1)
 const point = ([x, y]) => fixed(x) + ',' + fixed(y)
@@ -17,7 +18,7 @@ const colors = ['#51dacd', '#ffbc70', '#ffeecc', '#c78c60']
 
 // Each arc represents one returned match. Reverse seat orders curve in
 // opposite directions, and self-play produces a loop at the strategy node.
-function Circuit({ matches, entries, selected, positions }) {
+function Circuit({ matchup, selectMatch, hover, matches, entries, selected, positions }) {
   const max = Math.max(1, ...matches.map((m) => Math.abs(m.score_a - m.score_b)))
   return (
     <g fill="none">
@@ -26,7 +27,7 @@ function Circuit({ matches, entries, selected, positions }) {
       <circle r="130" stroke="#35291d" strokeWidth="15" />
       <circle r="130" stroke="var(--gold)" strokeDasharray="1 6" strokeWidth="10" />
       <circle r="64" stroke="#b78349" strokeDasharray="12 4" />
-      {matches.map(({ strategy_a, strategy_b, score_a, score_b }) => {
+      {matches.map(({ strategy_a, strategy_b, score_a, score_b }, index) => {
         const i = entries.indexOf(strategy_a),
           j = entries.indexOf(strategy_b)
         const [x, y] = positions[i],
@@ -37,31 +38,67 @@ function Circuit({ matches, entries, selected, positions }) {
             ? `M${x} ${y}c${x * 0.7} ${-y * 0.15} ${-x * 0.15} ${y * 0.7} 0 0`
             : `M${x} ${y}Q${point(control)} ${u} ${v}`
         return (
-          <path
+          <g
             key={i + '-' + j}
-            d={d}
-            className="chord"
-            stroke={score_a === score_b ? '#b1a99b' : colors[score_a > score_b ? i : j]}
-            strokeWidth={1.5 + (4 * Math.abs(score_a - score_b)) / max}
-            opacity={selected < 0 || [i, j].includes(selected) ? 0.92 : 0.1}
-          />
+            onPointerEnter={() => hover(index)}
+            onPointerLeave={() => hover(null)}
+            onClick={() => selectMatch(index)}
+          >
+            <path
+              d={d}
+              className="chord"
+              stroke={score_a === score_b ? '#b1a99b' : colors[score_a > score_b ? i : j]}
+              strokeWidth={1.5 + (4 * Math.abs(score_a - score_b)) / max}
+              opacity={
+                matchup != null
+                  ? matchup === index
+                    ? 1
+                    : 0.13
+                  : selected < 0 || [i, j].includes(selected)
+                    ? 0.92
+                    : 0.1
+              }
+            />
+            <path d={d} stroke="transparent" strokeWidth="13" className="match-hit" />
+          </g>
         )
       })}
     </g>
   )
 }
 
-export default function Surface({ names, entries, standings, matches, focus, setFocus }) {
+export default function Surface({
+  names,
+  entries,
+  standings,
+  matches,
+  focus,
+  setFocus,
+  matchup,
+  selectMatch,
+}) {
+  const [hovered, hover] = useState(null)
+  const active = hovered ?? matchup
+  const match = matches?.[active]
   const positions = entries?.length === 2 ? [anchors[0], anchors[3]] : anchors
   const nodes = entries
   const selected = entries.indexOf(focus)
   function toggle(i) {
+    selectMatch(null)
     setFocus(focus === entries[i] ? null : entries[i])
   }
   return (
     <div className="surface circuit">
       <svg viewBox="-300 -180 600 360" aria-hidden="true">
-        <Circuit matches={matches ?? []} entries={entries} selected={selected} positions={positions} />
+        <Circuit
+          hover={hover}
+          matchup={active}
+          selectMatch={selectMatch}
+          matches={matches ?? []}
+          entries={entries}
+          selected={selected}
+          positions={positions}
+        />
         {nodes.map((_, i) => {
           const [x, y] = positions[i]
           const r = 13
@@ -100,6 +137,17 @@ export default function Surface({ names, entries, standings, matches, focus, set
           </button>
         )
       })}
+      {match && (
+        <div className="match-detail" role="status">
+          Match {active + 1} · A {names[match.strategy_a]} {match.score_a} — B {names[match.strategy_b]}{' '}
+          {match.score_b}
+          {matchup != null && (
+            <button aria-label="Close matchup" onClick={() => selectMatch(null)}>
+              ×
+            </button>
+          )}
+        </div>
+      )}
       <div className="core">
         {entries.length}
         <small>Entrants</small>

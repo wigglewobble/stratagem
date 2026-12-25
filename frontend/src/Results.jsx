@@ -1,4 +1,4 @@
-import { memo, useState, useMemo } from 'react'
+import { memo, useState } from 'react'
 import Icon from './Icon'
 import Chart from './Chart'
 import './Results.css'
@@ -31,15 +31,13 @@ export function Matrix({
   preview,
   setPreview,
   inspected,
+  replay,
   analytics,
 }) {
   const { actions, payoffs, pure_nash_equilibria: pure, mixed_nash_equilibrium: mixed } = game
   const current = preview ?? cell
   const row = history?.[inspected - 1]
-  const count = useMemo(
-    () => current && history?.filter((r) => r.action_a === current.a && r.action_b === current.b).length,
-    [history, current],
-  )
+  const visits = current && replay.outcomes?.[current.i * 2 + current.j].rounds
   return (
     <aside>
       <section className="matrix">
@@ -97,9 +95,18 @@ export function Matrix({
             <p>
               A plays {names[current.a]} and earns {payoffs[current.i][current.j][0]}. B plays{' '}
               {names[current.b]} and earns {payoffs[current.i][current.j][1]}.
-              {history && ' ' + count + ' of ' + history.length + ' rounds.'}
+              {history && ' ' + visits.length + ' of ' + history.length + ' rounds.'}
             </p>
           ) : null}
+          {cell && !!visits?.length && (
+            <button
+              className="visit"
+              onClick={() => replay.seek(visits.find((n) => n > inspected) ?? visits[0])}
+            >
+              Inspect {visits.length === 1 ? 'round ' + visits[0] : 'next occurrence'}{' '}
+              <Icon name="right" />
+            </button>
+          )}
         </div>
       </section>
       <section className={mixed ? 'nash mixed' : 'nash'}>
@@ -189,9 +196,19 @@ export function Scores({ data, names }) {
   )
 }
 
-export function Match({ data, names, sequence, inspect, outcome, analytics, highlight, setHighlight }) {
+export function Match({
+  replay,
+  data,
+  names,
+  sequence,
+  inspect,
+  outcome,
+  analytics,
+  highlight,
+  setHighlight,
+}) {
   const { simulation: sim, statistics: stats } = data
-
+  const { row, scores } = replay.frame
   return (
     <>
       <section className="match">
@@ -216,17 +233,36 @@ export function Match({ data, names, sequence, inspect, outcome, analytics, high
         <Chart
           key={sequence}
           inspect={inspect}
+          replay={replay}
           outcome={outcome}
           history={sim.history}
           highlight={highlight}
         />
+        {analytics && (
+          <div className="round-readout" aria-live="polite">
+            <b>Round {replay.round}</b>
+            {row && (
+              <>
+                <span className="p0">
+                  A · {names[row.action_a]} ({row.payoff_a})
+                </span>
+                <span className="p1">
+                  B · {names[row.action_b]} ({row.payoff_b})
+                </span>
+              </>
+            )}
+            <span>Total · {scores.join(' / ')}</span>
+          </div>
+        )}
       </section>
-      {analytics && <History key={sequence} sim={sim} names={names} />}
+      {analytics && (
+        <History key={sequence} sim={sim} names={names} inspect={inspect} round={replay.round} />
+      )}
     </>
   )
 }
 
-const History = memo(function History({ sim, names }) {
+const History = memo(function History({ sim, names, inspect, round }) {
   const [page, setPage] = useState(0)
   const size = 10
   const pages = Math.ceil(sim.rounds / size)
@@ -260,7 +296,15 @@ const History = memo(function History({ sim, names }) {
         <tbody key={page} className="history">
           {sim.history.slice(page * size, (page + 1) * size).map((r, i) => (
             <tr key={r.round} style={{ '--order': i }}>
-              <td>{r.round}</td>
+              <td>
+                <button
+                  aria-pressed={round === r.round}
+                  aria-label={'Inspect round ' + r.round}
+                  onClick={() => inspect(r.round)}
+                >
+                  {r.round}
+                </button>
+              </td>
               <td>{names[r.action_a]}</td>
               <td>{names[r.action_b]}</td>
               <Points a={r.payoff_a} b={r.payoff_b} />
@@ -280,7 +324,7 @@ function Points({ a, b }) {
   )
 }
 
-export function Tournament({ data, names, focus }) {
+export function Tournament({ data, names, focus, matchup, selectMatch }) {
   const max = Math.max(1, ...data.leaderboard.map((r) => Math.abs(r.total_score)))
   return (
     <>
@@ -344,10 +388,11 @@ export function Tournament({ data, names, focus }) {
               <th>Player A</th>
               <th>Player B</th>
               <th>Points (A, B)</th>
+              <th>Inspect</th>
             </tr>
           </thead>
           <tbody>
-            {data.matches.map((r) => (
+            {data.matches.map((r, index) => (
               <tr
                 data-traced={focus === r.strategy_a || focus === r.strategy_b}
                 key={r.strategy_a + '-' + r.strategy_b}
@@ -355,6 +400,15 @@ export function Tournament({ data, names, focus }) {
                 <td>{names[r.strategy_a]}</td>
                 <td>{names[r.strategy_b]}</td>
                 <Points a={r.score_a} b={r.score_b} />
+                <td>
+                  <button
+                    aria-pressed={matchup === index}
+                    onClick={() => selectMatch(index)}
+                    aria-label={'Inspect match ' + (index + 1)}
+                  >
+                    View <Icon name="right" />
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -364,20 +418,14 @@ export function Tournament({ data, names, focus }) {
   )
 }
 
-export function Frequency({ history, game, names, outcome, select }) {
-  const counts = useMemo(() => {
-    const values = [0, 0, 0, 0]
-    history.forEach(
-      (r) => values[game.actions.indexOf(r.action_a) * 2 + game.actions.indexOf(r.action_b)]++,
-    )
-    return values
-  }, [history, game])
+export function Frequency({ outcomes, history, game, names, outcome, select }) {
+  const counts = outcomes.map((o) => o.rounds.length)
   const colors = ['var(--a)', 'var(--b)', '#db7b32', '#76736f']
   return (
     <section className="frequency">
       <h2>Outcome frequency</h2>
       <div className="freq-body">
-        <div className="ring">
+        <div className="ring" data-long={history.length >= 1000}>
           <svg viewBox="0 0 110 110" aria-hidden="true">
             {counts.map((count, i) => {
               const start = (counts.slice(0, i).reduce((a, b) => a + b, 0) * 100) / history.length

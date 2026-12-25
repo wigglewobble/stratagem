@@ -1,15 +1,12 @@
 import { memo, useMemo, useState } from 'react'
 
-function buildSeries(history) {
-  const scores = [[0, 0]]
+function buildSeries(frames) {
+  const scores = frames.map((f) => f.scores)
   let low = 0,
     high = 0
-  for (const row of history) {
-    const [a, b] = scores.at(-1)
-    const pair = [a + row.payoff_a, b + row.payoff_b]
-    scores.push(pair)
-    low = Math.min(low, ...pair)
-    high = Math.max(high, ...pair)
+  for (const [a, b] of scores) {
+    low = Math.min(low, a, b)
+    high = Math.max(high, a, b)
   }
   const target = Math.max(1, (high - low) / 5)
   const unit = 10 ** Math.floor(Math.log10(target))
@@ -17,23 +14,20 @@ function buildSeries(history) {
   const bottom = Math.floor(low / step) * step
   const top = Math.max(bottom + step, Math.ceil(high / step) * step)
   const ticks = Array.from({ length: 1 + (top - bottom) / step }, (_, i) => bottom + i * step)
-  const x = (i) => (i * 100) / history.length
+  const x = (i) => (i * 100) / (scores.length - 1)
   const y = (n) => ((top - n) * 100) / (top - bottom)
   const lines = [0, 1].map((i) => scores.map((pair, j) => x(j) + ',' + y(pair[i])).join(' '))
   return { scores, ticks, x, y, lines, area: `0,${y(0)} ${lines[0]} 100,${y(0)}` }
 }
 
-export default function Chart({ history, highlight, inspect, outcome }) {
-  const { scores, ticks, x, y, lines, area } = useMemo(() => buildSeries(history), [history])
-  const [cursor, move] = useState(null)
-  function setCursor(value) {
-    move(value)
-    inspect(value)
-  }
+export default function Chart({ history, highlight, inspect, outcome, replay }) {
+  const { scores, ticks, x, y, lines, area } = useMemo(() => buildSeries(replay.frames), [replay.frames])
+  const [hover, setHover] = useState(null)
   const end = history.length
-  const round = Math.min(cursor ?? end, end)
+  const round = replay.round
   const steps = Math.min(5, end)
   const [a, b] = scores[round]
+  const tip = hover ?? round
 
   return (
     <div className="plot" data-highlight={highlight}>
@@ -82,13 +76,15 @@ export default function Chart({ history, highlight, inspect, outcome }) {
       {scores[round].map((n, i) => (
         <span key={i} className={'marker p' + i} style={{ left: x(round) + '%', top: y(n) + '%' }} />
       ))}
-      {cursor !== null && (
-        <div className="guide" style={{ left: x(round) + '%' }}>
-          <div className={x(round) > 50 ? 'tip flip' : 'tip'}>
-            Round {round}
-            <br />A · {a} pts
-            <br />B · {b} pts
-          </div>
+      {(round !== end || hover !== null) && (
+        <div className="guide" style={{ left: x(tip) + '%' }}>
+          {hover !== null && (
+            <div className={x(tip) > 50 ? 'tip flip' : 'tip'}>
+              Round {tip}
+              <br />A · {scores[tip][0]} pts
+              <br />B · {scores[tip][1]} pts
+            </div>
+          )}
         </div>
       )}
       <input
@@ -98,16 +94,14 @@ export default function Chart({ history, highlight, inspect, outcome }) {
         value={round}
         aria-label="Inspect round"
         aria-valuetext={`Round ${round}, A ${a} points, B ${b} points`}
-        onFocus={() => setCursor(round)}
-        onBlur={() => setCursor(null)}
+        onFocus={() => replay.pause()}
+        onBlur={() => setHover(null)}
         onPointerMove={(event) => {
           const rect = event.currentTarget.getBoundingClientRect()
-          setCursor(Math.round(end * Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))))
+          setHover(Math.round(end * Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))))
         }}
-        onPointerLeave={(event) => {
-          if (!event.currentTarget.matches(':focus-visible')) setCursor(null)
-        }}
-        onChange={(event) => setCursor(Number(event.target.value))}
+        onPointerLeave={() => setHover(null)}
+        onChange={(event) => inspect(Number(event.target.value))}
       />
     </div>
   )
