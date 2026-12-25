@@ -127,7 +127,7 @@ const Ribbon = memo(function Ribbon({ history, outcome }) {
         {paths.map((path, i) => (
           <path
             key={i}
-            stroke={['var(--a)', 'var(--b)', '#597487'][i]}
+            stroke={['var(--a)', 'var(--b)', '#736d62'][i]}
             d={path.join('')}
             transform="translate(.5 0)"
           />

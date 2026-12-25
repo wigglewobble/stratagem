@@ -1,91 +1,64 @@
 @media (prefers-reduced-motion: no-preference) {
-  button,
-  select,
-  .plot .p0,
-  .plot .p1,
-  .surface g {
-    transition:
-      background-color 0.18s,
-      color 0.18s,
-      opacity 0.22s,
-      box-shadow 0.18s,
-      transform 0.2s,
-      filter 0.2s;
-  }
-  .primary:enabled:active {
-    transform: scale(0.98);
-  }
-  .swap:hover {
-    transform: rotate(270deg);
-  }
-  form,
-  .arena,
-  .matrix,
-  .match,
-  .sheet,
-  dialog[open] {
+  main,
+  dialog[open],
+  .definition,
+  .history tr {
     animation: arrive 0.35s ease-out backwards;
   }
-  .matrix,
-  .match,
-  .sheet {
-    animation-delay: 90ms;
-  }
   .history tr {
-    animation: arrive 0.2s ease-out backwards;
     animation-delay: calc(var(--order) * 15ms);
   }
-  .plot > svg,
-  .surface > svg {
-    animation: trace 0.65s cubic-bezier(0.3, 0.7, 0.35, 1);
+  .surface,
+  .ring {
+    animation: illuminate 0.65s ease-out backwards;
   }
-  .pulse,
-  .key {
-    animation: signal 2.2s ease-in-out 2;
+  .track span,
+  .plot > svg {
+    animation: reveal 0.55s ease-out;
   }
-  .chord {
-    animation: connect 0.7s ease-out;
+  button,
+  a,
+  .icon,
+  .plot .p0,
+  .plot .p1,
+  .surface g,
+  .surface circle {
+    transition:
+      opacity 0.2s,
+      color 0.2s,
+      transform 0.25s,
+      box-shadow 0.2s,
+      filter 0.2s,
+      border-color 0.2s;
   }
-  .orbit {
-    animation: transmit 4.5s linear 1;
+  .swap:hover svg {
+    transform: rotate(270deg);
   }
-  .track span {
-    animation: grow 0.5s ease-out;
+  .primary:active {
+    transform: scale(0.98);
+  }
+  .moving {
+    animation: drift 4s ease-out;
+  }
+  .pulse {
+    animation: illuminate 1.3s alternate 3;
   }
   ::view-transition-group(*) {
-    animation-duration: 0.36s;
-  }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-  ::view-transition-old(root) {
-    opacity: 0;
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes transmit {
-  to {
-    stroke-dashoffset: -418;
-  }
-}
-@keyframes signal {
-  50% {
-    opacity: 0.44;
+    animation-duration: 0.32s;
   }
 }
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translateY(6px);
   }
 }
-@keyframes trace {
+@keyframes illuminate {
+  from {
+    opacity: 0.2;
+  }
+}
+@keyframes reveal {
   from {
     clip-path: inset(-10px 100% -10px -10px);
   }
@@ -93,11 +66,8 @@
     clip-path: inset(-10px);
   }
 }
-@keyframes connect {
+@keyframes drift {
   from {
-    stroke-dasharray: 0 400;
-  }
-  to {
-    stroke-dasharray: 400 400;
+    stroke-dashoffset: 160;
   }
 }

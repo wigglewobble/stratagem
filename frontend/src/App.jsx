@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
-import { Scores, Match, Tournament, Matrix } from './Results'
+import { Scores, Match, Tournament, Matrix, Frequency } from './Results'
+import Duel, { Landscape } from './Duel'
 import Surface from './Surface'
 import Icon from './Icon'
 import { flushSync } from 'react-dom'
@@ -72,7 +73,7 @@ async function request(path, signal, body) {
   return data
 }
 
-function Experiment({ game, strategies, tournament, picker }) {
+function Experiment({ game, strategies, tournament, picker, page, visible, pinGame }) {
   const ids = strategies.map((s) => s.id)
   const names = useMemo(() => Object.fromEntries(strategies.map((s) => [s.id, s.name])), [strategies])
   const arena = useRef(null)
@@ -93,7 +94,8 @@ function Experiment({ game, strategies, tournament, picker }) {
   const [inspected, inspect] = useState(null)
   const [preview, setPreview] = useState(null)
   const [error, setError] = useState('')
-  const showHint = (tournament ? selected : pair).includes('tit_for_tat')
+  const [highlight, setHighlight] = useState(null)
+  const analytics = page === 'analytics'
   const busy = !!run && result?.request !== run && !error
 
   useEffect(() => {
@@ -118,11 +120,12 @@ function Experiment({ game, strategies, tournament, picker }) {
 
   function submit(event) {
     event.preventDefault()
-    if (matchMedia('(max-width:760px)').matches) {
+    if (matchMedia('(max-width:800px)').matches) {
       arena.current.scrollIntoView({
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       })
     }
+    if (tournament) pinGame()
     setError('')
     inspect(null)
     setFocus(null)
@@ -134,6 +137,15 @@ function Experiment({ game, strategies, tournament, picker }) {
     setRun({ body: next, repeat: !!result, sequence: (run?.sequence ?? 0) + 1 })
   }
 
+  useEffect(() => {
+    function clearInspection() {
+      setPreview(null)
+      inspect(null)
+    }
+    window.addEventListener('hashchange', clearInspection)
+    return () => window.removeEventListener('hashchange', clearInspection)
+  }, [])
+  if (!visible) return null
   const traced = result?.data.matches?.filter((m) => m.strategy_a === focus || m.strategy_b === focus)
   const history = result?.data.simulation?.history
   const outcome = preview ?? cell
@@ -143,107 +155,106 @@ function Experiment({ game, strategies, tournament, picker }) {
     setCell(cell?.i === i && cell.j === j ? null : { i, j, a: game.actions[i], b: game.actions[j] })
   }
   return (
-    <main>
-      <form onSubmit={submit} aria-label={tournament ? 'Tournament setup' : 'Match setup'}>
-        <h2>
-          <Icon name="controls" />
-          Simulation setup
-        </h2>
-        {picker}
-        <fieldset disabled={!!busy}>
-          {tournament ? (
-            <div className="entrants" role="group" aria-label="Strategies">
-              <span>Pick at least two</span>
-              {strategies.map(({ id, name }) => (
-                <label className="check" key={id}>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(id)}
-                    onChange={(e) =>
-                      setSelected(
-                        e.target.checked ? [...selected, id] : selected.filter((s) => s !== id),
-                      )
-                    }
-                  />
-                  {name}
+    <main key={page} className={page}>
+      {analytics && (
+        <div className="page-title">
+          <small>Match analytics</small>
+          <h1>{game.name.replace("'", '’')}</h1>
+          <a href="#simulate">
+            Back to simulation <Icon name="right" />
+          </a>
+        </div>
+      )}
+      {!analytics && (
+        <form onSubmit={submit} aria-label={tournament ? 'Tournament setup' : 'Match setup'}>
+          <small>{tournament ? 'Tournament setup' : 'Active simulation'}</small>
+          {picker}
+          <Landscape reverse={game.id === 'matching_pennies'} />
+          <fieldset disabled={!!busy}>
+            {tournament ? (
+              <div className="entrants" role="group" aria-label="Strategies">
+                <span>Pick at least two</span>
+                {strategies.map(({ id, name }) => (
+                  <label className="check" key={id}>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(id)}
+                      onChange={(e) =>
+                        setSelected(
+                          e.target.checked ? [...selected, id] : selected.filter((s) => s !== id),
+                        )
+                      }
+                    />
+                    {name}
+                  </label>
+                ))}
+              </div>
+            ) : (
+              pair.map((value, i) => (
+                <label key={i} className="player">
+                  <span className={'p' + i}>Player {i ? 'B' : 'A'}</span>
+                  <select
+                    aria-label={i ? 'Player B' : 'Player A'}
+                    value={value}
+                    onChange={(e) => setPair(pair.map((s, j) => (j === i ? e.target.value : s)))}
+                  >
+                    {strategies.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-              ))}
+              ))
+            )}
+            {!tournament && (
+              <button
+                type="button"
+                className="swap"
+                aria-label="Swap strategies"
+                title="Swap strategies"
+                onClick={() => setPair([pair[1], pair[0]])}
+              >
+                <Icon name="swap" />
+              </button>
+            )}
+            <label htmlFor="rounds" className="round-label">
+              Rounds<span className="sr-only"> per match</span>
+            </label>
+            <div className="stepper">
+              <button
+                type="button"
+                aria-label="Decrease rounds"
+                disabled={+rounds <= 1}
+                onClick={() => setRounds(String(Math.min(10000, Math.ceil(+rounds) - 1)))}
+              >
+                −
+              </button>
+              <input
+                id="rounds"
+                type="number"
+                required
+                min="1"
+                max="10000"
+                value={rounds}
+                onChange={(e) => setRounds(e.target.value)}
+              />
+              <button
+                type="button"
+                aria-label="Increase rounds"
+                disabled={+rounds >= 10000}
+                onClick={() => setRounds(String(Math.max(1, Math.floor(+rounds) + 1)))}
+              >
+                +
+              </button>
             </div>
-          ) : (
-            pair.map((value, i) => (
-              <label key={i} className="player">
-                <span className={'sigil p' + i}>
-                  <Icon name={i ? 'diamond' : 'cube'} />
-                </span>
-                <span className={'p' + i}>Player {i ? 'B' : 'A'}</span>
-                <select
-                  aria-label={i ? 'Player B' : 'Player A'}
-                  value={value}
-                  onChange={(e) => setPair(pair.map((s, j) => (j === i ? e.target.value : s)))}
-                >
-                  {strategies.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))
-          )}
-          {!tournament && (
-            <button
-              type="button"
-              className="swap"
-              aria-label="Swap strategies"
-              title="Swap strategies"
-              onClick={() => setPair([pair[1], pair[0]])}
-            >
-              <Icon name="swap" />
+            <button className="primary" disabled={tournament && selected.length < 2}>
+              <Icon name="play" />
+              {busy ? 'Running…' : tournament ? 'Run tournament' : 'Run simulation'}
             </button>
-          )}
-          <label htmlFor="rounds" className="round-label">
-            Rounds per match <span className="limit">1 – 10,000</span>
-          </label>
-          <div className="stepper">
-            <button
-              type="button"
-              aria-label="Decrease rounds"
-              disabled={+rounds <= 1}
-              onClick={() => setRounds(String(Math.min(10000, Math.ceil(+rounds) - 1)))}
-            >
-              −
-            </button>
-            <input
-              id="rounds"
-              type="number"
-              required
-              min="1"
-              max="10000"
-              value={rounds}
-              onChange={(e) => setRounds(e.target.value)}
-            />
-            <button
-              type="button"
-              aria-label="Increase rounds"
-              disabled={+rounds >= 10000}
-              onClick={() => setRounds(String(Math.max(1, Math.floor(+rounds) + 1)))}
-            >
-              +
-            </button>
-          </div>
-          <button className="primary" disabled={tournament && selected.length < 2}>
-            <Icon name="play" />
-            {busy ? 'Running…' : tournament ? 'Run tournament' : 'Run simulation'}
-          </button>
-        </fieldset>
-        {showHint && (
-          <p className="hint">
-            <Icon name="info" />
-            Tit for Tat starts with {names[ids[0]]}, then copies the opponent’s last move.
-          </p>
-        )}
-        <Guide strategies={strategies} />
-      </form>
+          </fieldset>
+        </form>
+      )}
       <Matrix
         game={game}
         names={names}
@@ -253,75 +264,96 @@ function Experiment({ game, strategies, tournament, picker }) {
         preview={preview}
         setPreview={setPreview}
         inspected={inspected}
+        analytics={analytics}
       />
       <div className="results" aria-busy={busy}>
-        <section ref={arena} className="arena" aria-label={game.name}>
-          <div className="mobile-name">{game.name}</div>
-          <div className="row">
-            <h2>
-              <Icon name="orbit" />
-              {tournament ? 'Tournament network' : 'Strategy field'}
-            </h2>
-            <span className="status" data-error={!!error} role="status">
-              {error ? 'Interrupted' : busy ? 'Simulating' : result ? 'Complete' : 'Standby'}
-            </span>
-          </div>
-          {error ? (
-            <div className="message" role="alert">
-              <Icon name="info" />
-              {error} Retry with the run button.
+        {(!analytics || !result) && (
+          <section ref={arena} className="arena" aria-label={game.name}>
+            <div className="row">
+              <h2>{tournament ? 'Tournament network' : 'Strategic interaction'}</h2>
+              <span className="sr-only" data-error={!!error} role="status">
+                {error ? 'Interrupted' : busy ? 'Simulating' : result ? 'Complete' : 'Standby'}
+              </span>
             </div>
-          ) : !result && busy ? (
-            <div className="message">
-              <Icon name="orbit" />
-              Calculating scores…
-            </div>
-          ) : (
-            <>
-              <Surface
-                game={game}
-                names={names}
-                history={history}
-                inspected={inspected}
-                entries={tournament ? (result?.request.body.strategies ?? selected) : null}
-                focus={focus}
-                setFocus={setFocus}
-                matches={result?.data.matches}
-                standings={result?.data.leaderboard}
-                active={outcome ? 2 * outcome.i + outcome.j : -1}
-                select={selectNode}
-              />
-              {!tournament && (
-                <div className="field-key">
-                  {outcome ? names[outcome.a] + ' / ' + names[outcome.b] : 'Action pairs · A / B'}{' '}
-                  {history.length > 240 && ' · sampled points'}
-                </div>
+            {error ? (
+              <div className="message" role="alert">
+                <Icon name="info" />
+                {error} Retry with the run button.
+              </div>
+            ) : !result && busy ? (
+              <div className="message">
+                <Icon name="orbit" />
+                Calculating scores…
+              </div>
+            ) : (
+              <>
+                {tournament ? (
+                  <Surface
+                    names={names}
+                    entries={result?.request.body.strategies ?? selected}
+                    focus={focus}
+                    setFocus={setFocus}
+                    matches={result?.data.matches}
+                    standings={result?.data.leaderboard}
+                  />
+                ) : (
+                  <Duel
+                    key={result.request.sequence}
+                    history={history}
+                    outcome={outcome}
+                    inspected={inspected}
+                    highlight={highlight}
+                    onHighlight={setHighlight}
+                  />
+                )}
+                {tournament && (
+                  <div className="brief">
+                    <h3>
+                      {result && focus
+                        ? names[focus] + ' · ' + traced.length + ' appearances'
+                        : result
+                          ? 'Round robin complete'
+                          : 'Round robin'}
+                    </h3>
+                    <p>
+                      {result
+                        ? 'Select an entrant to trace matches. Thicker links show larger winning margins.'
+                        : 'Each strategy plays itself and every other entrant. Asymmetric games include both seat orders.'}
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+        {!tournament && result && (
+          <>
+            <section className="score-panel">
+              <h2>Match results</h2>
+              <Scores data={result.data} names={names} />
+              {!analytics && (
+                <a href="#analytics">
+                  View analytics <Icon name="right" />
+                </a>
               )}
-              {tournament && (
-                <div className="brief">
-                  <h3>
-                    {result && focus
-                      ? names[focus] + ' · ' + traced.length + ' appearances'
-                      : result
-                        ? 'Round robin complete'
-                        : 'Round robin'}
-                  </h3>
-                  <p>
-                    {result
-                      ? 'Select an entrant to trace matches. Thicker links show larger winning margins.'
-                      : 'Each strategy plays itself and every other entrant. Asymmetric games include both seat orders.'}
-                  </p>
-                </div>
-              )}
-            </>
-          )}
-          {!tournament && result && <Scores data={result.data} names={names} />}
-        </section>
+            </section>
+            <Frequency
+              history={history}
+              names={names}
+              game={game}
+              outcome={outcome}
+              select={selectNode}
+            />
+          </>
+        )}
         {result &&
           (tournament ? (
             <Tournament focus={focus} data={result.data} names={names} />
           ) : (
             <Match
+              analytics={analytics}
+              highlight={highlight}
+              setHighlight={setHighlight}
               inspect={inspect}
               outcome={outcome}
               sequence={result.request.sequence}
@@ -336,8 +368,26 @@ function Experiment({ game, strategies, tournament, picker }) {
 
 export default function App() {
   const [catalog, setCatalog] = useState(null)
-  const [gameIndex, setGameIndex] = useState(0)
-  const [tournament, setTournament] = useState(false)
+  const [simulationIndex, setSimulationIndex] = useState(0)
+  const [chosenTournament, setTournamentIndex] = useState(null)
+  const tournamentIndex = chosenTournament ?? simulationIndex
+  const [page, setPage] = useState(currentPage)
+  const [opened, setOpened] = useState(() => [currentPage()])
+  const gameIndex = page === 'tournament' ? tournamentIndex : simulationIndex
+  function setGameIndex(i) {
+    if (page === 'tournament') setTournamentIndex(i)
+    else setSimulationIndex(i)
+  }
+  useEffect(() => {
+    const change = () => {
+      const next = currentPage()
+      setOpened((pages) => (pages.includes(next) ? pages : [...pages, next]))
+      setPage(next)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -354,26 +404,20 @@ export default function App() {
   return (
     <>
       <header>
-        <strong>
-          <img src="./favicon.svg" width="38" alt="" />
-          Stratagem
-        </strong>
-        <nav aria-label="Mode">
-          <button aria-pressed={!tournament} onClick={() => setTournament(false)}>
-            <Icon name="duel" />
-            Head to head
-          </button>
-          <button aria-pressed={tournament} onClick={() => setTournament(true)}>
-            <Icon name="cup" />
-            Tournament
-          </button>
+        <a className="brand" href="#simulate">
+          <img src="./favicon.svg" width="40" alt="" />
+          <span>
+            Stratagem<small>Game theory lab</small>
+          </span>
+        </a>
+        <nav aria-label="Workspace">
+          {pages.map((id) => (
+            <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
+              {id}
+            </a>
+          ))}
         </nav>
-        <div className="tools">
-          <span className="status">{failed ? 'Offline' : game ? 'Connected' : 'Connecting'}</span>
-          <a href="/docs" target="_blank" rel="noreferrer">
-            API docs <Icon name="external" />
-          </a>
-        </div>
+        <span className="status">{failed ? 'Offline' : game ? 'Engine online' : 'Connecting'}</span>
       </header>
       {failed ? (
         <section className="message" role="alert">
@@ -386,41 +430,106 @@ export default function App() {
           Loading games…
         </div>
       ) : (
-        <Experiment
-          key={game.id + tournament}
-          game={game}
-          strategies={catalog.strategies[game.id]}
-          tournament={tournament}
-          picker={
-            <div className="picker">
-              <label htmlFor="game">Game</label>
-              <span className="index">
-                0{gameIndex + 1} / 0{catalog.games.length}
-              </span>
-              <h1>
-                {game.name}
-                <Icon name="down" />
-                <select
-                  id="game"
-                  value={gameIndex}
-                  onChange={(e) => setGameIndex(Number(e.target.value))}
-                >
-                  {catalog.games.map((g, i) => (
-                    <option key={g.id} value={i}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </h1>
-              <p>
-                {game.id === 'matching_pennies'
-                  ? 'A wins on matching coins. B wins when they differ.'
-                  : 'Explore cooperation and defection across repeated rounds.'}
-              </p>
-            </div>
-          }
-        />
+        <>
+          {[false, true].map((tournament) => {
+            if (
+              tournament
+                ? !opened.includes('tournament')
+                : !opened.some((p) => p === 'simulate' || p === 'analytics')
+            )
+              return null
+            const gameIndex = tournament ? tournamentIndex : simulationIndex
+            const game = catalog.games[gameIndex]
+            return (
+              <Experiment
+                key={game.id + tournament}
+                game={game}
+                strategies={catalog.strategies[game.id]}
+                tournament={tournament}
+                page={page}
+                pinGame={() => setTournamentIndex(gameIndex)}
+                visible={page !== 'library' && (page === 'tournament') === tournament}
+                picker={
+                  <div className="picker">
+                    <h1>
+                      {game.name.replace("'", '’')}
+                      <Icon name="down" />
+                      <select
+                        aria-label="Game"
+                        value={gameIndex}
+                        onChange={(e) => setGameIndex(Number(e.target.value))}
+                      >
+                        {catalog.games.map((g, i) => (
+                          <option key={g.id} value={i}>
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                    </h1>
+                    <p>{description(game)}</p>
+                  </div>
+                }
+              />
+            )
+          })}
+          {page === 'library' && (
+            <main className="library">
+              <div className="page-title">
+                <small>Strategy collection</small>
+                <h1>Game library</h1>
+              </div>
+              {catalog.games.map((g, i) => (
+                <article key={g.id}>
+                  <small>Game 0{i + 1}</small>
+                  <Landscape reverse={i === 1} />
+                  <h2>{g.name.replace("'", '’')}</h2>
+                  <p>{description(g)}</p>
+                  <dl>
+                    <div>
+                      <dt>Actions</dt>
+                      <dd>
+                        {catalog.strategies[g.id]
+                          .filter((s) => g.actions.includes(s.id))
+                          .map((s) => s.name)
+                          .join(' / ')}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Equilibrium</dt>
+                      <dd>{g.mixed_nash_equilibrium ? 'Mixed strategy' : 'Pure strategy'}</dd>
+                    </div>
+                  </dl>
+                  <div className="row">
+                    <a className="primary" href="#simulate" onClick={() => setGameIndex(i)}>
+                      Simulate <Icon name="right" />
+                    </a>
+                    <a href="#tournament" onClick={() => setTournamentIndex(i)}>
+                      Tournament <Icon name="external" />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </main>
+          )}
+          <footer>
+            <Guide strategies={catalog.strategies[game.id]} />
+            <a href="/docs" target="_blank" rel="noreferrer">
+              API docs <Icon name="external" />
+            </a>
+          </footer>
+        </>
       )}
     </>
   )
+}
+
+const pages = ['simulate', 'tournament', 'analytics', 'library']
+function currentPage() {
+  const page = location.hash.slice(1)
+  return pages.includes(page) ? page : 'simulate'
+}
+function description(game) {
+  return game.id === 'matching_pennies'
+    ? 'A wins when coins match. B wins when they differ.'
+    : 'Two players. Cooperate or defect across repeated rounds.'
 }

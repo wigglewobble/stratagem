@@ -22,95 +22,95 @@ function Export({ rows, filename }) {
   )
 }
 
-export function Matrix({ game, names, history, cell, setCell, preview, setPreview, inspected }) {
+export function Matrix({
+  game,
+  names,
+  history,
+  cell,
+  setCell,
+  preview,
+  setPreview,
+  inspected,
+  analytics,
+}) {
   const { actions, payoffs, pure_nash_equilibria: pure, mixed_nash_equilibrium: mixed } = game
   const current = preview ?? cell
-  const range = payoffs.flat(2)
-  const tint = (n) =>
-    6 + (27 * (n - Math.min(...range))) / (Math.max(...range) - Math.min(...range) || 1) + '%'
   const row = history?.[inspected - 1]
   const count = useMemo(
     () => current && history?.filter((r) => r.action_a === current.a && r.action_b === current.b).length,
     [history, current],
   )
   return (
-    <section className="matrix">
-      <div className="row">
-        <h2>
-          <Icon name="matrix" />
-          Payoff matrix
-        </h2>
-      </div>
-      <div className="axes">
-        <span className="p0">A</span> rows · <span className="p1">B</span> columns
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>
-              <span className="p0">A ↓</span> <span className="p1">B →</span>
-            </th>
-            {actions.map((a) => (
-              <th key={a}>{names[a]}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {actions.map((a, i) => (
-            <tr key={a}>
-              <th scope="row">{names[a]}</th>
-              {payoffs[i].map(([x, y], j) => {
-                const equilibrium = pure.some(([u, v]) => u === a && v === actions[j])
-                const active = cell?.i === i && cell.j === j
-                const outcome = { i, j, a, b: actions[j] }
-                const lit = row?.action_a === a && row.action_b === actions[j]
-                return (
-                  <td key={j} className={equilibrium ? 'equilibrium' : ''}>
-                    <button
-                      aria-pressed={active}
-                      data-round={lit}
-                      style={{ '--x': tint(x), '--y': tint(y) }}
-                      onPointerEnter={(e) => {
-                        if (e.pointerType === 'mouse') setPreview(outcome)
-                      }}
-                      onPointerLeave={() => setPreview(null)}
-                      onClick={() => {
-                        setPreview(null)
-                        setCell(active ? null : outcome)
-                      }}
-                    >
-                      <span className="sr-only">{`A ${names[a]} ${x}, B ${names[actions[j]]} ${y}${equilibrium ? ', Nash equilibrium' : ''}`}</span>
-                      <span aria-hidden="true" className="pair">
-                        <b className="p0">{x}</b> <b className="p1">{y}</b>
-                      </span>
-                    </button>
-                  </td>
-                )
-              })}
+    <aside>
+      <section className="matrix">
+        <div className="row">
+          <h2>Payoff matrix</h2>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>
+                <span className="p0">A ↓</span> <span className="p1">B →</span>
+              </th>
+              {actions.map((a) => (
+                <th key={a}>{names[a]}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div aria-live="polite" className="outcome">
-        {current ? (
-          <p>
-            A plays {names[current.a]} and earns {payoffs[current.i][current.j][0]}. B plays{' '}
-            {names[current.b]} and earns {payoffs[current.i][current.j][1]}.
-            {history && ' ' + count + ' of ' + history.length + ' rounds.'}
-          </p>
-        ) : (
-          'Select a cell to inspect the outcome.'
-        )}
-      </div>
-      <div className="nash">
+          </thead>
+          <tbody>
+            {actions.map((a, i) => (
+              <tr key={a}>
+                <th scope="row">{names[a]}</th>
+                {payoffs[i].map(([x, y], j) => {
+                  const equilibrium = pure.some(([u, v]) => u === a && v === actions[j])
+                  const active = cell?.i === i && cell.j === j
+                  const outcome = { i, j, a, b: actions[j] }
+                  const lit = row?.action_a === a && row.action_b === actions[j]
+                  return (
+                    <td key={j} className={equilibrium ? 'equilibrium' : ''}>
+                      <button
+                        aria-pressed={active}
+                        data-round={lit}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === 'mouse') setPreview(outcome)
+                        }}
+                        onPointerLeave={() => setPreview(null)}
+                        onClick={() => {
+                          setPreview(null)
+                          setCell(active ? null : outcome)
+                        }}
+                      >
+                        <span className="sr-only">{`A ${names[a]} ${x}, B ${names[actions[j]]} ${y}${equilibrium ? ', Nash equilibrium' : ''}`}</span>
+                        <span aria-hidden="true" className="pair">
+                          {x}, {y}
+                        </span>
+                      </button>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div aria-live="polite" className="outcome">
+          {current ? (
+            <p>
+              A plays {names[current.a]} and earns {payoffs[current.i][current.j][0]}. B plays{' '}
+              {names[current.b]} and earns {payoffs[current.i][current.j][1]}.
+              {history && ' ' + count + ' of ' + history.length + ' rounds.'}
+            </p>
+          ) : null}
+        </div>
+      </section>
+      <section className={mixed ? 'nash mixed' : 'nash'}>
         <h3>
           <span className="key" />
           Nash equilibrium
         </h3>
-        <small>Single round</small>
+
         {pure.map(([a, b]) => (
           <p key={a + b}>
-            A plays {names[a]}, B plays {names[b]}.
+            ({names[a]}, {names[b]})
           </p>
         ))}
         {mixed &&
@@ -123,9 +123,10 @@ export function Matrix({ game, names, history, cell, setCell, preview, setPrevie
             </p>
           ))}
         {!mixed && !pure.length && <p>No unique equilibrium found.</p>}
-      </div>
-      {history && <Distribution actions={actions} names={names} history={history} />}
-    </section>
+        <small>Neither player can gain by switching strategies alone in a single round.</small>
+      </section>
+      {analytics && history && <Distribution actions={actions} names={names} history={history} />}
+    </aside>
   )
 }
 
@@ -188,17 +189,14 @@ export function Scores({ data, names }) {
   )
 }
 
-export function Match({ data, names, sequence, inspect, outcome }) {
+export function Match({ data, names, sequence, inspect, outcome, analytics, highlight, setHighlight }) {
   const { simulation: sim, statistics: stats } = data
-  const [highlight, setHighlight] = useState(null)
+
   return (
     <>
       <section className="match">
         <div className="row plot-title">
-          <h2>
-            <Icon name="chart" />
-            Score trajectory
-          </h2>
+          <h2>Score trajectory</h2>
           <div className="legend">
             {['A', 'B'].map((player, i) => (
               <button
@@ -206,7 +204,8 @@ export function Match({ data, names, sequence, inspect, outcome }) {
                 aria-pressed={highlight === i}
                 onClick={() => setHighlight(highlight === i ? null : i)}
               >
-                Player {player}
+                <span className="sr-only">Player </span>
+                {player}
               </button>
             ))}
           </div>
@@ -222,7 +221,7 @@ export function Match({ data, names, sequence, inspect, outcome }) {
           highlight={highlight}
         />
       </section>
-      <History key={sequence} sim={sim} names={names} />
+      {analytics && <History key={sequence} sim={sim} names={names} />}
     </>
   )
 }
@@ -362,5 +361,67 @@ export function Tournament({ data, names, focus }) {
         </table>
       </section>
     </>
+  )
+}
+
+export function Frequency({ history, game, names, outcome, select }) {
+  const counts = useMemo(() => {
+    const values = [0, 0, 0, 0]
+    history.forEach(
+      (r) => values[game.actions.indexOf(r.action_a) * 2 + game.actions.indexOf(r.action_b)]++,
+    )
+    return values
+  }, [history, game])
+  const colors = ['var(--a)', 'var(--b)', '#db7b32', '#76736f']
+  return (
+    <section className="frequency">
+      <h2>Outcome frequency</h2>
+      <div className="freq-body">
+        <div className="ring">
+          <svg viewBox="0 0 110 110" aria-hidden="true">
+            {counts.map((count, i) => {
+              const start = (counts.slice(0, i).reduce((a, b) => a + b, 0) * 100) / history.length
+              const share = (100 * count) / history.length
+              return (
+                <circle
+                  key={i}
+                  cx="55"
+                  cy="55"
+                  r="43"
+                  pathLength="100"
+                  stroke={colors[i]}
+                  fill="none"
+                  strokeWidth="17"
+                  strokeDasharray={Math.max(0, share - 0.45) + ' 100'}
+                  strokeDashoffset={-start}
+                />
+              )
+            })}
+          </svg>
+          {history.length}
+          <small>Rounds</small>
+        </div>
+        <div className="freq-list">
+          {counts.map((count, i) => {
+            const a = names[game.actions[Math.floor(i / 2)]],
+              b = names[game.actions[i % 2]]
+            return (
+              <button
+                key={i}
+                className="beacon"
+                style={{ '--beam': colors[i] }}
+                aria-label={a + ' / ' + b + ', ' + count + ' rounds'}
+                aria-pressed={!!outcome && outcome.i * 2 + outcome.j === i}
+                onClick={() => select(i)}
+              >
+                {a[0]} / {b[0]}
+                <span className="sr-only">{count}</span>
+                <b>{((100 * count) / history.length).toFixed(1)}%</b>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </section>
   )
 }
