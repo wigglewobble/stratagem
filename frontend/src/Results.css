@@ -13,9 +13,9 @@ aside {
   width: calc(100% + 8px);
 }
 .matrix th {
-  font-size: clamp(9px, 0.69vw, 12px);
+  font-size: clamp(10px, 0.82vw, 13px);
   color: #e7e1d8;
-  letter-spacing: 0.065em;
+
   padding-bottom: 4px;
 }
 .matrix th:first-child {
@@ -29,10 +29,10 @@ aside {
   width: 100%;
   height: clamp(68px, 5.5vw, 100px);
   border: 1px solid var(--line);
-  border-radius: 1px;
+  border-radius: 11px;
   position: relative;
-  font: clamp(24px, 1.9vw, 36px) var(--serif);
-  padding-top: 5px;
+  font: clamp(17px, 1.4vw, 24px) var(--mono);
+  padding-top: 0;
 }
 .matrix tbody tr:first-child td:first-of-type button {
   border-color: #236662;
@@ -78,9 +78,9 @@ aside {
   gap: 15px;
 }
 .nash p {
-  font: clamp(22px, 1.65vw, 34px) var(--serif);
+  font: 400 20px/1.3 var(--serif);
   color: var(--gold);
-  margin: 13px 0 6px 24px;
+  margin: 13px 0 6px;
 }
 .nash p + p {
   margin-top: 4px;
@@ -91,7 +91,6 @@ aside {
   letter-spacing: 0;
   font-size: 13px;
   font-weight: 400;
-  margin-left: 24px;
 }
 .score-panel {
   grid-area: scores;
@@ -116,8 +115,7 @@ aside {
   font-weight: 500;
 }
 .score > div {
-  font-size: 10px;
-  text-transform: uppercase;
+  font-size: 12px;
 }
 .score strong {
   display: inline-block;
@@ -171,7 +169,7 @@ dl > div {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font: clamp(23px, 2vw, 46px) var(--serif);
+  font: clamp(19px, 1.6vw, 32px) var(--mono);
   color: var(--gold);
 }
 .ring svg {
@@ -400,6 +398,7 @@ dl > div {
 }
 .pager button,
 .export {
+  border-radius: 10px;
   border: 1px solid var(--line);
   padding: 0 8px;
   color: var(--gold);
@@ -493,7 +492,7 @@ dl > div {
 }
 .nash.mixed p {
   font:
-    14px/1.5 'IBM Plex Sans',
+    14px/1.5 'DM Sans Variable',
     sans-serif;
 }
 .dial[data-long='true'] {

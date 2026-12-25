@@ -4,7 +4,7 @@ header {
 }
 nav a {
   font:
-    500 14px 'IBM Plex Sans',
+    500 14px 'DM Sans Variable',
     sans-serif;
   padding-top: 0;
 }
@@ -20,11 +20,7 @@ nav a[aria-current] {
   gap: clamp(14px, 1.4vw, 26px);
   margin-top: 24px;
 }
-.simulate form {
-  padding: 10px 0 0;
-  background: none;
-  border: none;
-}
+
 .simulate h1 {
   font-size: clamp(32px, 2.5vw, 48px);
 }
@@ -37,10 +33,10 @@ nav a[aria-current] {
 .player-inspector select {
   border-color: #20625b;
   background: #060b0b;
-  border-radius: 1px;
+  border-radius: 11px;
   height: 44px;
   font:
-    15px 'IBM Plex Sans',
+    15px 'DM Sans Variable',
     sans-serif;
 }
 .simulate .player:nth-child(2) select {
@@ -48,7 +44,7 @@ nav a[aria-current] {
   background: #0c0906;
 }
 .simulate .swap {
-  top: 63px;
+  top: 68px;
 }
 .simulate fieldset {
   row-gap: 18px;
@@ -65,7 +61,7 @@ nav a[aria-current] {
   padding: clamp(13px, 1.25vw, 21px);
 }
 .simulate .matrix th {
-  font-size: clamp(9px, 0.68vw, 12px);
+  font-size: clamp(10px, 0.8vw, 12px);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -160,12 +156,12 @@ nav a[aria-current] {
   background: radial-gradient(circle, #000 0%, #090601ed 42%, transparent 72%);
 }
 .nucleus small {
-  font-size: 1.12cqw;
+  font-size: max(9px, 1.36cqw);
   color: var(--gold);
-  letter-spacing: 0.14em;
+  letter-spacing: 0;
 }
 .nucleus strong {
-  font: 3.35cqw var(--serif);
+  font: 3.1cqw var(--sans);
   margin-top: 0.8cqw;
 }
 .nucleus span {
@@ -188,7 +184,7 @@ nav a[aria-current] {
   font-weight: 500;
 }
 .satellite em {
-  font-size: 1.25cqw;
+  font-size: max(9px, 1.34cqw);
   color: #ede6d9;
   font-style: normal;
 }
@@ -227,7 +223,8 @@ nav a[aria-current] {
   gap: 10px;
   align-items: center;
   padding: 12px 18px;
-  border-block: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   color: var(--gold);
   background: linear-gradient(90deg, #bd83230c, transparent 30%);
 }
@@ -276,7 +273,7 @@ nav a[aria-current] {
 .transport select {
   padding: 6px 9px;
   border: 1px solid var(--line);
-  border-radius: 1px;
+  border-radius: 11px;
   font-size: 14px;
 }
 .transport .end {
@@ -534,9 +531,7 @@ nav a[aria-current] {
   .simulate .picker h1 {
     font-size: 24px;
   }
-  .simulate form {
-    padding-top: 0;
-  }
+
   .transport .live-score {
     order: 2;
     width: 100%;
@@ -570,7 +565,7 @@ nav a[aria-current] {
 }
 .matrix button.visit {
   font:
-    13px 'IBM Plex Sans',
+    13px 'DM Sans Variable',
     sans-serif;
   height: auto;
   border: 0;

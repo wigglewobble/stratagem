@@ -9,15 +9,17 @@ export default function PayoffAtlas({ game, strategies }) {
   const p = game.payoffs.map((row) => row.map((pair) => pair[side]))
   const floor = Math.min(...p.flat()),
     span = Math.max(...p.flat()) - floor || 1
+  const base = (u, v) => [196 + 207 * u - 139 * v, 137 + 29 * u + 48 * v]
   function point(u, v) {
     const score = (1 - u) * ((1 - v) * p[0][0] + v * p[0][1]) + u * ((1 - v) * p[1][0] + v * p[1][1])
-    return [230 + 197 * (u - v), 119 + 42 * (u + v) - (101 * (score - floor)) / span]
+    const [x, y] = base(u, v)
+    return [x, y - 16 - (99 * (score - floor)) / span]
   }
   const steps = Array.from({ length: 33 }, (_, i) => i / 32)
   return (
     <figure className="atlas">
       <svg
-        viewBox="0 0 460 220"
+        viewBox="0 0 460 230"
         aria-label={
           'Expected payoff for player ' +
           (side ? 'B' : 'A') +
@@ -30,18 +32,23 @@ export default function PayoffAtlas({ game, strategies }) {
           left increases B’s.
         </title>
         <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor="currentColor" />
-            <stop offset="1" stopColor="currentColor" stopOpacity=".24" />
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="200">
+            <stop stopColor="#fff7dd" />
+            <stop offset=".36" stopColor="currentColor" />
+            <stop offset="1" stopColor="currentColor" stopOpacity=".35" />
           </linearGradient>
         </defs>
-        <path
-          fill="none"
-          stroke="#ffffff35"
-          strokeDasharray="2 4"
-          d="M33 161L230 119L427 161L230 203Z M33 161V60M427 161V60M230 203V102"
-        />
-        <g stroke={'url(#' + id + ')'} strokeWidth=".85" fill="none">
+        <g fill="none" stroke="currentColor" strokeWidth=".7" opacity=".23">
+          {steps
+            .filter((_, i) => i % 4 === 0)
+            .map((t) => (
+              <path
+                key={t}
+                d={'M' + base(t, 0) + 'L' + base(t, 1) + 'M' + base(0, t) + 'L' + base(1, t)}
+              />
+            ))}
+        </g>
+        <g stroke={'url(#' + id + ')'} strokeWidth=".95" fill="none">
           {steps.map((t) => (
             <path
               key={t}
@@ -61,8 +68,15 @@ export default function PayoffAtlas({ game, strategies }) {
               <title>
                 {actions[i]} / {actions[j]} · {p[i][j]} points
               </title>
-              <circle r="3.2" />
-              <text x={i < j ? -10 : 10} y={i === j ? -8 : 4} textAnchor={i < j ? 'end' : 'start'}>
+              <path
+                d={'M0 0V' + (base(i, j)[1] - y)}
+                stroke="currentColor"
+                opacity=".55"
+                strokeDasharray="2 3"
+              />
+              <circle r="8" opacity=".2" />
+              <circle r="3.6" stroke="#fff8e4" strokeWidth="1.4" />
+              <text x={i < j ? -10 : 10} y={i === j ? -8 : 5} textAnchor={i < j ? 'end' : 'start'}>
                 {p[i][j]}
               </text>
             </g>

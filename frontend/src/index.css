@@ -1,19 +1,20 @@
 :root {
   color-scheme: dark;
+  --sans: 'DM Sans Variable', Arial, sans-serif;
   --ink: #f9f4ea;
   --gold: #ffdfaf;
   --a: #6debe2;
   --b: #ffbc71;
   --muted: #b6b0a9;
-  --line: #ffffff24;
-  --serif: 'Instrument Serif', Georgia, serif;
-  --mono: 'IBM Plex Mono', monospace;
+  --line: #f5e6ce26;
+  --serif: 'DM Serif Display', Georgia, serif;
+  --mono: 'JetBrains Mono', monospace;
   --pad: clamp(17px, 1.55vw, 29px);
   --gap: clamp(16px, 1.6vw, 32px);
   background: #000;
   color: var(--ink);
   font:
-    15px/1.5 'IBM Plex Sans',
+    15px/1.5 'DM Sans Variable',
     Arial,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -96,11 +97,11 @@ h2,
 h3 {
   font-family: var(--serif);
   font-weight: 400;
-  line-height: 1.04;
+  line-height: 1.14;
 }
 h1 {
   font-size: clamp(36px, 3vw, 56px);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 small,
 th,
@@ -108,19 +109,11 @@ th,
 .player > span,
 .entrants > span,
 .status {
-  font:
-    500 10px/1.5 'IBM Plex Sans',
-    sans-serif;
-  letter-spacing: 0.19em;
-  text-transform: uppercase;
+  font: 500 13px/1.5 var(--sans);
 }
 h2,
 .nash h3 {
-  font-size: 13px;
-  letter-spacing: 0.19em;
-  line-height: 1.5;
-  text-transform: uppercase;
-  font-weight: 500;
+  font: 400 21px/1.25 var(--serif);
 }
 small,
 p,
@@ -161,17 +154,17 @@ table {
 .message button {
   border: 1px solid;
   padding: 0 22px;
-  border-radius: 1px;
+  border-radius: 10px;
 }
 dialog,
 form,
 article,
 section:not(.arena, .message),
 .distribution {
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--line);
-  padding: var(--pad) 0;
+  background: linear-gradient(130deg, #ffffff06, transparent 60%), #050505;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: var(--pad);
   min-width: 0;
 }
 dialog {
@@ -213,7 +206,7 @@ option {
     appearance: base-select;
   }
   ::picker(select) {
-    border-radius: 1px;
+    border-radius: 10px;
     padding: 6px;
     background: #100e0b;
     border: 1px solid #745736;
@@ -222,9 +215,9 @@ option {
   option {
     padding: 10px;
     font:
-      15px 'IBM Plex Sans',
+      15px 'DM Sans Variable',
       sans-serif;
-    border-radius: 1px;
+    border-radius: 10px;
   }
   option:checked {
     color: var(--gold);

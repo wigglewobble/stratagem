@@ -14,8 +14,7 @@ header {
   gap: 15px;
   justify-self: start;
   font: 400 clamp(19px, 1.7vw, 31px) var(--serif);
-  text-transform: uppercase;
-  letter-spacing: 0.24em;
+  letter-spacing: -0.02em;
   color: #fff1de;
 }
 .brand img {
@@ -23,14 +22,13 @@ header {
   filter: drop-shadow(0 0 9px #ff922967);
 }
 .brand span {
-  padding-top: 9px;
+  padding-top: 0;
 }
 .brand small {
   display: block;
-  font-size: 9px;
-  letter-spacing: 0.55em;
-  text-align: center;
-  margin-top: 7px;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 1px;
 }
 nav {
   display: flex;
@@ -38,7 +36,7 @@ nav {
   height: 100%;
 }
 nav a {
-  font: 18px var(--serif);
+  font: 500 15px var(--sans);
   text-transform: capitalize;
   position: relative;
   padding: 7px 4px 0;
@@ -54,8 +52,8 @@ nav a[aria-current]::after {
   height: 2px;
   left: -6px;
   right: -6px;
-  background: linear-gradient(90deg, #8a59285e, #ffdfb2, #8a59285e);
-  box-shadow: 0 0 13px #ff993f;
+  background: var(--gold);
+  box-shadow: 0 0 12px #ffc87266;
 }
 .status {
   color: var(--gold);
@@ -111,7 +109,7 @@ form {
   justify-content: space-between;
   gap: 10px;
   margin: 13px 0 8px;
-  line-height: 0.97;
+  line-height: 1.14;
 }
 .picker select {
   position: absolute;
@@ -133,7 +131,7 @@ fieldset {
   align-items: center;
 }
 .player,
-.primary,
+fieldset .primary,
 .entrants {
   grid-column: 1/-1;
 }
@@ -142,7 +140,6 @@ fieldset {
   align-items: center;
   gap: 9px;
   margin-bottom: 6px;
-  letter-spacing: 0.14em;
 }
 .player > span::before {
   background: currentColor;
@@ -152,9 +149,9 @@ fieldset {
   width: 100%;
   background: linear-gradient(120deg, #ffffff07, transparent);
   border: 1px solid var(--line);
-  border-radius: 1px;
+  border-radius: 12px;
   height: 39px;
-  font: 17px var(--serif);
+  font: 15px var(--sans);
 }
 .player select {
   padding: 0 13px;
@@ -176,18 +173,15 @@ fieldset {
   transform: rotate(90deg);
   width: 15px;
 }
-.round-label {
-  letter-spacing: 0.1em;
-}
+
 .stepper {
   display: flex;
-  border-radius: 1px;
   margin: 3px 0;
 }
 .stepper button {
   width: 36px;
   flex: none;
-  font: 19px var(--serif);
+  font: 18px var(--sans);
 }
 .stepper input {
   width: 100%;
@@ -199,10 +193,12 @@ fieldset {
   appearance: none;
 }
 .primary {
-  background: var(--gold);
-  color: #100e09;
+  background: linear-gradient(180deg, #f9dfb5, #e9bf80);
+  border-radius: 13px;
+  box-shadow: 0 3px 18px #f7bd6214;
+  color: #191109;
   font:
-    500 15px 'IBM Plex Sans',
+    600 15px 'DM Sans Variable',
     sans-serif;
   min-height: 44px;
   padding: 0 21px;
@@ -249,8 +245,8 @@ a.primary:hover {
   z-index: 1;
 }
 .arena h2 {
-  font: 500 10px 'IBM Plex Sans';
-  letter-spacing: 0.26em;
+  font: 400 22px/1.25 var(--serif);
+
   color: #ddd4c6;
 }
 .arena h2::before {

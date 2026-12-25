@@ -565,9 +565,11 @@ export default function App() {
           </span>
         </a>
         <nav aria-label="Workspace">
-          {pages.map((id, i) => (
+          {pages.map((id) => (
             <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
-              <span aria-hidden="true">0{i + 1}</span>
+              <Icon
+                name={{ simulate: 'orbit', tournament: 'cup', analytics: 'chart', library: 'book' }[id]}
+              />
               {id}
             </a>
           ))}
