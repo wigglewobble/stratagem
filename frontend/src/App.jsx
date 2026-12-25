@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Match, Tournament, Matrix } from './Results'
+import Icon from './Icon'
 import './App.css'
 
 async function request(path, signal, body) {
@@ -53,10 +54,10 @@ function Experiment({ game, strategies, tournament }) {
   return <main>
     <aside>
       <form onSubmit={submit}>
-        <h2>{tournament ? 'Tournament setup' : 'Match setup'}</h2>
+        <h2><Icon name="controls" />{tournament ? 'Tournament setup' : 'Match setup'}</h2>
         <fieldset disabled={!!busy}>
           {tournament ? <>
-            <legend>Strategies · choose at least two</legend>
+            <legend>Strategies · select at least two</legend>
             {strategies.map(({id, name}) => <label className="check" key={id}>
               <input type="checkbox" checked={selected.includes(id)} onChange={e =>
                 setSelected(e.target.checked ? [...selected, id] : selected.filter(s => s !== id))} />
@@ -69,12 +70,12 @@ function Experiment({ game, strategies, tournament }) {
             </select>
           </label>)}
           {(!tournament ? pair : selected).includes('tit_for_tat') &&
-            <p>Tit for Tat starts with {names[ids[0]]}, then copies the opponent’s last move.</p>}
-          <label>Rounds per match
+            <p className="hint"><Icon name="info" />Tit for Tat starts with {names[ids[0]]}, then copies the opponent’s last move.</p>}
+          <label>Rounds per match <span className="limit">1 – 10,000</span>
             <input type="number" required min="1" max="10000" value={rounds} onChange={e => setRounds(e.target.value)} />
           </label>
           <button className="primary" disabled={tournament && selected.length < 2}>
-            {busy ? 'Running…' : tournament ? 'Run tournament' : 'Run simulation'} <span>→</span>
+            <Icon name="play" />{busy ? 'Running…' : tournament ? 'Run tournament' : 'Run simulation'}
           </button>
         </fieldset>
       </form>
@@ -83,7 +84,7 @@ function Experiment({ game, strategies, tournament }) {
     <div className="results" aria-live="polite">
       {error && <section role="alert">{error} Retry with the run button.</section>}
       {busy && <section>Calculating scores…</section>}
-      {!run && <section><h2>Round robin</h2>
+      {!run && <section className="empty"><Icon name="cup" /><h2>Round robin</h2>
         <p>Run a tournament to rank the selected strategies by total score. Each plays itself and every other entrant. Asymmetric games include both seat orders.</p>
       </section>}
       {result && (tournament
@@ -111,21 +112,24 @@ export default function App() {
   return <>
     <header><div className="wrap">
       <strong><img src="./favicon.svg" width="34" alt="" />Stratagem</strong>
-      <a href="/docs" target="_blank" rel="noreferrer">API docs ↗</a>
+      <nav aria-label="Mode">
+        <button aria-pressed={!tournament} onClick={() => setTournament(false)}><Icon name="duel" />Head to head</button>
+        <button aria-pressed={tournament} onClick={() => setTournament(true)}><Icon name="cup" />Tournament</button>
+      </nav>
+      <a href="/docs" target="_blank" rel="noreferrer">API docs <Icon name="external" /></a>
     </div></header>
     <div className="wrap">
       {failed ? <section role="alert">Unable to load games. Check the API connection. <button onClick={() => location.reload()}>Retry</button></section>
       : !game ? <p>Loading games…</p> : <>
         <div className="toolbar">
-          <div><small>Game theory simulator</small>
-            <h1><select aria-label="Game" value={gameIndex} onChange={e => setGameIndex(Number(e.target.value))}>
+          <h1>{game.name}<Icon name="down" />
+            <select aria-label="Game" value={gameIndex} onChange={e => setGameIndex(Number(e.target.value))}>
               {catalog.games.map((g, i) => <option key={g.id} value={i}>{g.name}</option>)}
-            </select></h1>
-          </div>
-          <nav aria-label="Mode">
-            <button aria-pressed={!tournament} onClick={() => setTournament(false)}>Head to head</button>
-            <button aria-pressed={tournament} onClick={() => setTournament(true)}>Tournament</button>
-          </nav>
+            </select>
+          </h1>
+          <p>{game.id === 'matching_pennies'
+            ? 'Player A wins when the coins match. Player B wins when they differ.'
+            : 'Explore how cooperation and defection shape outcomes over repeated rounds.'}</p>
         </div>
         <Experiment key={game.id + tournament} game={game} strategies={catalog.strategies[game.id]} tournament={tournament} />
       </>}

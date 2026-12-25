@@ -1,0 +1,65 @@
+.scores { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0 26px }
+.score { background: #edf6f1; padding: 16px 20px; border-radius: 7px; font-weight: 500 }
+.score.p1 { background: #fcf1e9 }
+.score b { font-weight: 600; font-size: 15px }
+.score strong { font-size: 40px; line-height: 1.35; font-weight: 600; letter-spacing: -.04em }
+dl { display: flex; justify-content: space-between; color: var(--ink); margin: 10px 0 0; padding-top: 10px; border-top: 1px solid #27372d1a }
+dt { font-weight: 400; font-size: 12px; color: var(--muted) }
+dd { margin: 1px 0 0; font-weight: 600 }
+.plot-title h3 { color: var(--ink); font-size: 15px }
+.legend { display: flex; gap: 16px; font-size: 12px }
+.legend span:before { content: ""; display: inline-block; width: 21px; margin: 0 6px 3px 0; border-top: 2px solid var(--a) }
+.legend span + span:before { border-top: 2px dashed var(--b) }
+.plot { position: relative; margin: 26px 18px 30px 46px; height: clamp(190px,19vw,250px); font-size: 12px; color: var(--muted) }
+.plot svg, .plot input { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+.plot input { opacity: 0; padding: 0; margin: 0; cursor: crosshair }
+.plot:has(:focus-visible) { outline: 2px solid var(--a); outline-offset: 6px }
+.gridline { position: absolute; width: 100%; border-top: 1px dashed #dce1dc }
+.gridline:first-child { border-top-style: solid }
+.gridline span { position: absolute; right: calc(100% + 12px); transform: translateY(-55%) }
+.tick { position: absolute; top: calc(100% + 10px); transform: translateX(-50%) }
+.marker { position: absolute; transform: translate(-50%,-50%); width: 10px; height: 10px; border-radius: 50%; background: currentColor; border: 1.5px solid white }
+.guide { position: absolute; height: 100%; border-left: 1px solid #36433880 }
+.tip { position: absolute; top: 6px; left: 9px; white-space: nowrap; background: var(--ink); color: white; padding: 8px 12px; border-radius: 5px }
+.flip { left: auto; right: 9px }
+.matrix table { margin-top: 16px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden }
+.matrix th, .matrix td { text-align: center; padding: 11px 3px; width: 33.33%; border-right: 1px solid var(--rule) }
+.matrix th:last-child, .matrix td:last-child { border-right: none }
+.matrix tr:last-child th[scope=row] { border-bottom: 0 }
+.matrix b { font-size: 17px; font-weight: 600 }
+.matrix h3 { margin-top: 19px }
+.matrix p { margin-top: 6px }
+.equilibrium, .key { background: #e7f4e9; box-shadow: inset 0 0 0 1px #639583 }
+.key { display: inline-block; width: 11px; height: 11px; margin-right: 7px }
+.sheet { padding: 0; overflow: hidden }
+.sheet .row { padding: 18px var(--pad) }
+.sheet p { padding: 0 var(--pad) 14px; margin-top: -6px }
+.sheet th { border-top: 1px solid var(--rule) }
+.sheet :is(th,td):last-child { text-align: right }
+.sheet td span { font-weight: 600 }
+.pager, .total { display: flex; align-items: center; gap: 12px }
+.pager button { padding: 6px }
+.total { justify-content: flex-end }
+.track { width: 60%; background: var(--paper) }
+.track, .track span { display: block; height: 7px; border-radius: 2px }
+.total b { min-width: 5ch }
+@media (max-width: 1000px) {
+  .score { padding: 13px }
+  .scores { gap: 10px }
+  .sheet :is(th,td) { padding: 10px }
+}
+@media (max-width: 560px) {
+  .scores { margin: 15px 0 20px; gap: 8px }
+  .score { padding: 10px 8px; font-size: 12px }
+  .score b { font-size: 13px }
+  .score strong { font-size: 27px }
+  dl { display: block }
+  dl div { display: flex; justify-content: space-between; flex-wrap: wrap }
+  dt, dd { font-size: 11px; margin: 0 }
+  .plot { margin-inline: 40px 13px; font-size: 10px; height: 168px }
+  .sheet :is(th,td) { padding: 11px 6px; font-size: 12px }
+  .sheet th { font-size: 11px }
+  .pager { gap: 7px }
+  .track { display: none }
+  .matrix th { font-size: 11px }
+}

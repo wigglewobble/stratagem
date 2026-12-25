@@ -1,17 +1,43 @@
 * { box-sizing: border-box }
-body { margin: 0; background: #f3f6f4; color: #142e2c; font: 15px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
-button, input, select { font: inherit; color: inherit; padding: 9px 12px; background: white; border: 1px solid #cedad5; border-radius: 8px }
+:root {
+  --ink: #1c2623;
+  --muted: #606b66;
+  --rule: #dedfd9;
+  --paper: #f6f6f1;
+  --pine: #154f42;
+  --a: #007965;
+  --b: #be501f;
+  font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body, h1, h2, h3, p { margin: 0 }
+button, input, select {
+  font: inherit;
+  color: inherit;
+  padding: 9px 12px;
+  background: white;
+  border: 1px solid #cdd2cd;
+  border-radius: 6px;
+}
 button, select, input[type=checkbox] { cursor: pointer }
-button { font-weight: 600 }
-button:hover:enabled { filter: brightness(.94) }
-button:disabled { opacity: .5; cursor: default }
-:focus-visible { outline: 3px solid #4294dc; outline-offset: 2px }
-h1,h2,h3,p { margin: 0 }
-h2 { font-size: 19px; letter-spacing: -.5px }
-h3 { margin-top: 20px; font-size: 14px }
-p, .row, .score span { font-size: 13px; color: #536765 }
-p { margin-top: 8px }
-table { width: 100%; border-collapse: collapse; margin-top: 14px; text-align: left; font-size: 14px }
-th,td { padding: 10px; border-bottom: 1px solid #e5ebe7 }
-th { font-size: 13px; color: #526561; background: #f6f8f7 }
-tr:last-child td { border: none }
+button, h2, header strong, header a, h1 { display: flex; align-items: center; gap: 9px }
+button, label, legend, th, h2, h3 { font-weight: 600 }
+button:hover:enabled, select:hover, input:hover { border-color: var(--pine) }
+button:hover:enabled { background: #edf3ef }
+button:disabled { opacity: .45; cursor: default }
+:focus-visible { outline: 3px solid #298575; outline-offset: 2px }
+h2 { font-size: 18px; letter-spacing: -.45px; line-height: 1.35 }
+h3 { font-size: 14px }
+p { margin-top: 8px; color: var(--muted); font-size: 13px }
+.icon { width: 18px; height: 18px; flex: none }
+h2 .icon { color: var(--pine); width: 20px; height: 20px }
+.p0 { color: var(--a) }
+.p1 { color: var(--b) }
+.dot { display: inline-block; margin-right: 7px; width: 9px; height: 9px; background: currentColor; border-radius: 50% }
+table { width: 100%; border-collapse: collapse; text-align: left }
+th, td { padding: 11px var(--pad); border-bottom: 1px solid var(--rule) }
+th { font-size: 12px; color: var(--muted); background: #f8f9f6 }
+tr:last-child td { border-bottom: 0 }
+tbody tr:hover { background: #f8faf7 }
