@@ -15,7 +15,7 @@
   white-space: nowrap;
   border: 1px solid var(--line);
   padding: 0 10px;
-  border-radius: 18px;
+  border-radius: 1px;
   color: var(--gold);
 }
 .camera-bar button:first-of-type {
@@ -152,11 +152,8 @@ summary {
 }
 .tournament .arena > .row {
   position: static;
-  margin: 0 0 44px;
 }
-.tournament .surface .match-detail {
-  top: -40px;
-}
+
 .progression {
   margin-bottom: 22px;
 }
@@ -183,9 +180,7 @@ summary {
 .library article.opened {
   grid-column: 1/-1;
 }
-.opened .landscape {
-  height: 110px;
-}
+
 .study {
   display: grid;
   grid-template-columns: minmax(260px, 0.85fr) 1fr;
@@ -221,7 +216,7 @@ summary {
   flex: 1;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 1px;
 }
 .deviations b {
   color: var(--gold);

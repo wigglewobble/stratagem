@@ -355,8 +355,8 @@ export function Tournament({ data, names, focus, matchup, selectMatch }) {
           </h2>
         </div>
         <p>
-          {data.total_matches} matches · {data.rounds_per_match} rounds each · Both scores count in
-          self-play.
+          Final standings · {data.total_matches} matches · {data.rounds_per_match} rounds each · Both
+          scores count in self-play.
         </p>
         <table>
           <thead>
@@ -369,6 +369,7 @@ export function Tournament({ data, names, focus, matchup, selectMatch }) {
           <tbody>
             {data.leaderboard.map((r) => (
               <tr
+                data-first={r.total_score === data.leaderboard[0].total_score}
                 data-traced={focus === r.strategy}
                 key={r.strategy}
                 style={{ viewTransitionName: 'rank-' + r.strategy }}

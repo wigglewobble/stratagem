@@ -6,14 +6,14 @@
   --b: #ffbc71;
   --muted: #b6b0a9;
   --line: #ffffff24;
-  --serif: 'Newsreader Variable', Georgia, serif;
+  --serif: 'Instrument Serif', Georgia, serif;
   --mono: 'IBM Plex Mono', monospace;
   --pad: clamp(17px, 1.55vw, 29px);
   --gap: clamp(16px, 1.6vw, 32px);
   background: #000;
   color: var(--ink);
   font:
-    15px/1.5 'Inter Variable',
+    15px/1.5 'IBM Plex Sans',
     Arial,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -109,7 +109,7 @@ th,
 .entrants > span,
 .status {
   font:
-    500 10px/1.5 'Inter Variable',
+    500 10px/1.5 'IBM Plex Sans',
     sans-serif;
   letter-spacing: 0.19em;
   text-transform: uppercase;
@@ -161,17 +161,17 @@ table {
 .message button {
   border: 1px solid;
   padding: 0 22px;
-  border-radius: 24px;
+  border-radius: 1px;
 }
 dialog,
 form,
 article,
 section:not(.arena, .message),
 .distribution {
-  background: linear-gradient(130deg, #ffffff06, transparent 60%), #030303;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: var(--pad);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: var(--pad) 0;
   min-width: 0;
 }
 dialog {
@@ -213,7 +213,7 @@ option {
     appearance: base-select;
   }
   ::picker(select) {
-    border-radius: 10px;
+    border-radius: 1px;
     padding: 6px;
     background: #100e0b;
     border: 1px solid #745736;
@@ -222,9 +222,9 @@ option {
   option {
     padding: 10px;
     font:
-      15px 'Inter Variable',
+      15px 'IBM Plex Sans',
       sans-serif;
-    border-radius: 6px;
+    border-radius: 1px;
   }
   option:checked {
     color: var(--gold);

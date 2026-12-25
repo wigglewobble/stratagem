@@ -1,8 +1,9 @@
+import { colors, seats, matchCurve, matchPath } from './tournamentLayout'
 import * as T from 'three'
 import { cameraControls } from './camera'
 
 const palette = ['#70f6c3', '#ffba67', '#f9984e', '#bee4dc', '#45f5e3', '#ffa445', '#ffda87']
-const positions = [
+const duelPositions = [
   [0, 174, 52],
   [212, 143, 25],
   [-226, -151, -59],
@@ -52,16 +53,16 @@ function haloTexture() {
   ctx.fillRect(0, 0, 128, 128)
   return new T.CanvasTexture(canvas)
 }
-function body(i, texture) {
+function body(i, texture, positions, tournament) {
   const group = new T.Group()
   group.position.copy(positions[i])
-  const color = palette[i]
+  const color = tournament ? colors[i] : palette[i]
   const sphere = new T.Mesh(new T.SphereGeometry(1, 48, 32), shine(color))
   const halo = new T.Sprite(
     new T.SpriteMaterial({ map: texture, color, blending: T.AdditiveBlending, depthWrite: false }),
   )
   halo.scale.setScalar(3.91)
-  const cage = new T.IcosahedronGeometry(1.008, i < 4 ? 1 : 4)
+  const cage = new T.IcosahedronGeometry(1.008, tournament ? 3 : i < 4 ? 1 : 4)
   const net = new T.LineSegments(
     new T.WireframeGeometry(cage),
     new T.LineBasicMaterial({ color, transparent: true, opacity: 0.28, blending: T.AdditiveBlending }),
@@ -78,7 +79,7 @@ function body(i, texture) {
   )
   dots.material.size = i < 4 ? 1.3 : 2.5
   group.add(sphere, halo, net, dots)
-  if (i === 4 || i === 5) {
+  if (tournament || i === 4 || i === 5) {
     const disc = new T.Group()
     disc.rotation.x = 1.34
     disc.rotation.y = i === 4 ? -0.2 : 0.16
@@ -101,6 +102,21 @@ function body(i, texture) {
 }
 
 export function createUniverse(canvas, stage, onLoss) {
+  const tournament = stage.hasAttribute('data-seats')
+  const positions = tournament
+    ? seats[Number(stage.dataset.seats)].map((p) => new T.Vector3(...p))
+    : duelPositions
+  const edges = [...stage.querySelectorAll('[data-from]')].map((g) => {
+    const layout = seats[positions.length]
+    const controls = matchCurve(layout[+g.dataset.from], layout[+g.dataset.to]).map(
+      (p) => new T.Vector3(...p),
+    )
+    return {
+      controls,
+      projected: controls.map(() => new T.Vector3()),
+      paths: g.querySelectorAll('path'),
+    }
+  })
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -117,7 +133,7 @@ export function createUniverse(canvas, stage, onLoss) {
   const root = new T.Group()
   scene.add(root)
   const texture = haloTexture()
-  const bodies = positions.map((_, i) => body(i, texture))
+  const bodies = positions.map((_, i) => body(i, texture, positions, tournament))
   bodies.forEach((b) => root.add(b.group))
   const stars = []
   for (let i = 0; i < 520; i++) {
@@ -136,7 +152,7 @@ export function createUniverse(canvas, stage, onLoss) {
     }),
   )
   root.add(dust)
-  const labels = [...stage.querySelectorAll('.satellite,.planet,.nucleus')].sort(
+  const labels = [...stage.querySelectorAll('[data-body]')].sort(
     (a, b) => Number(a.dataset.body) - Number(b.dataset.body),
   )
   const paths = [...stage.querySelectorAll('.connection')].map((g) => g.querySelectorAll('path'))
@@ -183,6 +199,18 @@ export function createUniverse(canvas, stage, onLoss) {
       label.style.setProperty('--depth', Math.max(0.81, Math.min(1.65, scale)))
       label.style.zIndex = Math.round((1 - p.z) * 1000)
     }
+    if (tournament) {
+      for (const { controls, projected, paths } of edges) {
+        controls.forEach((control, i) => {
+          const p = projected[i].copy(control).applyMatrix4(root.matrixWorld).project(camera)
+          p.x = (1 + p.x) * 450
+          p.y = (1 - p.y) * 260
+        })
+        const d = matchPath(projected)
+        paths.forEach((path) => path.setAttribute('d', d))
+      }
+      return
+    }
     const { x, y } = points[6]
     paths.forEach((group, i) => {
       const p = points[i]
@@ -211,17 +239,31 @@ export function createUniverse(canvas, stage, onLoss) {
     const { hover, active, outcomes, end, pair, playing } = model
     for (let i = 0; i < bodies.length; i++) {
       const { group, sphere, net, dots, halo } = bodies[i]
-      const highlighted = hover === i
+      const highlighted = hover === i || (tournament && model.connected[i])
       const muted = hover !== null && !highlighted && i !== 6
       const strength = highlighted ? 1.6 : muted ? 0.39 : active === i ? 1.35 : 1
-      const radius = i < 4 ? 39 + 17 * Math.sqrt(outcomes[i].rounds.length / end) : i === 6 ? 82 : 88
+      const radius = tournament
+        ? model.leaders[i]
+          ? 88
+          : 76
+        : i < 4
+          ? 39 + 17 * Math.sqrt(outcomes[i].rounds.length / end)
+          : i === 6
+            ? 82
+            : 88
       group.scale.setScalar(radius * (highlighted ? 1.05 : 1))
       sphere.material.uniforms.power.value = strength
       sphere.material.uniforms.lamp.value.copy(lamp)
       net.material.opacity = (i < 4 ? 0.17 : 0.32) * strength
       halo.material.opacity = 0.84 * strength
       dots.material.opacity = 0.95 * strength
-      if (i === 4 || i === 5) {
+      if (tournament) {
+        const rings = group.children[4]
+        rings.rotation.set(1.18, 0.18, i * 0.52)
+        rings.children.forEach((ring, j) => {
+          ring.visible = model.leaders[i] || (j === 0 && highlighted)
+        })
+      } else if (i === 4 || i === 5) {
         const strategy = pair[i - 4],
           rings = group.children[4]
         rings.rotation.z = strategy === 'random' ? 0.55 : 0

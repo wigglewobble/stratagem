@@ -124,12 +124,7 @@ form {
 .picker .icon {
   color: var(--gold);
 }
-.landscape {
-  display: block;
-  width: 100%;
-  margin-block: -2px 4px;
-  filter: drop-shadow(0 0 5px #ffa43d55);
-}
+
 fieldset {
   position: relative;
   display: grid;
@@ -157,7 +152,7 @@ fieldset {
   width: 100%;
   background: linear-gradient(120deg, #ffffff07, transparent);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 1px;
   height: 39px;
   font: 17px var(--serif);
 }
@@ -186,7 +181,7 @@ fieldset {
 }
 .stepper {
   display: flex;
-  border-radius: 24px;
+  border-radius: 1px;
   margin: 3px 0;
 }
 .stepper button {
@@ -204,30 +199,19 @@ fieldset {
   appearance: none;
 }
 .primary {
-  background: linear-gradient(180deg, #77421f69, #31190780 60%, #a664261f);
-  box-shadow:
-    inset 0 0 15px #ffa43e43,
-    0 0 16px #ffa43e20;
-  border: 1px solid #ebac62;
-  border-radius: 26px;
-  color: var(--gold);
-  font: 18px var(--serif);
+  background: var(--gold);
+  color: #100e09;
+  font:
+    500 15px 'IBM Plex Sans',
+    sans-serif;
   min-height: 44px;
-  position: relative;
-}
-.primary::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 22%;
-  right: 22%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #fff9db, transparent);
-  box-shadow: 0 0 10px #ffc471;
+  padding: 0 21px;
+  justify-content: center;
 }
 .primary:enabled:hover,
-.primary:hover {
-  filter: brightness(1.3);
+a.primary:hover {
+  color: black;
+  background: #fff1da;
 }
 .primary .icon {
   width: 14px;
@@ -265,7 +249,7 @@ fieldset {
   z-index: 1;
 }
 .arena h2 {
-  font: 500 10px 'Inter Variable';
+  font: 500 10px 'IBM Plex Sans';
   letter-spacing: 0.26em;
   color: #ddd4c6;
 }
@@ -295,120 +279,6 @@ fieldset {
 .radiant {
   filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 11px currentColor);
 }
-.orb,
-.dial,
-.core {
-  position: absolute;
-  aspect-ratio: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font: 5.3cqw var(--serif);
-  background: #030303;
-}
-.orb {
-  width: 10%;
-  min-height: 0;
-  border: 1px solid currentColor;
-  transform: translate(-50%, -50%);
-  box-shadow:
-    0 0 22px #000,
-    inset 0 0 16px #ffffff0c;
-  padding-top: 0.13em;
-}
-.orb.p0 {
-  left: 33.16%;
-  top: 43.33%;
-}
-.orb.p1 {
-  left: 67.89%;
-  top: 53.53%;
-}
-.orb:hover,
-.orb[aria-pressed='true'] {
-  box-shadow: 0 0 20px currentColor;
-  transform: translate(-50%, -50%) scale(1.1);
-}
-.dial {
-  top: -1%;
-  right: 1%;
-  border: 1px solid #39322b;
-  color: var(--gold);
-  width: 13%;
-  font-size: 4.1cqw;
-  gap: 4px;
-  padding-top: 5px;
-}
-.dial::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  border-right-color: #bc9566;
-  transform: rotate(-45deg);
-}
-.dial small,
-.core small {
-  font-size: clamp(7px, 1.18cqw, 11px);
-  letter-spacing: 0.11em;
-}
-.circuit {
-  background: radial-gradient(circle, #cd82371f, transparent 53%);
-}
-.circuit svg * {
-  pointer-events: none;
-}
-.circuit .hit {
-  pointer-events: all;
-  cursor: pointer;
-  fill: transparent;
-  stroke: none;
-}
-.circuit .beacon {
-  position: absolute;
-  display: block;
-  font: clamp(13px, 2.5cqw, 22px) var(--serif);
-  color: var(--beam);
-  text-shadow: 0 0 10px #000;
-}
-.circuit .beacon span {
-  display: block;
-  margin-top: 5px;
-  color: var(--ink);
-  font-size: 1.16em;
-}
-.pin0,
-.pin2 {
-  left: 0;
-  text-align: left;
-}
-.pin1,
-.pin3 {
-  right: 0;
-  text-align: right;
-}
-.pin0,
-.pin1 {
-  bottom: 82%;
-}
-.pin2,
-.pin3 {
-  top: 82%;
-}
-.circuit .beacon[aria-pressed='true'] {
-  text-shadow: 0 0 10px currentColor;
-}
-.core {
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 17%;
-  color: var(--gold);
-  box-shadow: 0 0 28px #f0ae5538;
-}
 .brief {
   margin: 22px auto 0;
   text-align: center;
@@ -418,12 +288,6 @@ fieldset {
   color: var(--gold);
   font-size: 24px;
   margin-bottom: 7px;
-}
-.library {
-  max-width: 1130px;
-  margin: 5vw auto;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: 'title title';
 }
 .page-title {
   grid-area: title;
@@ -439,36 +303,6 @@ fieldset {
   right: 0;
   bottom: 8px;
   color: var(--gold);
-}
-.library article {
-  padding: clamp(22px, 3vw, 52px);
-  background: radial-gradient(ellipse at 65% 20%, #ffc0650c, transparent 43%);
-}
-.library article + article {
-  background: radial-gradient(ellipse at 35% 20%, #6debe20d, transparent 43%);
-}
-.library .landscape {
-  margin: 30px 0;
-}
-.library h2 {
-  text-transform: none;
-  font: clamp(28px, 2.7vw, 46px) var(--serif);
-  letter-spacing: -0.03em;
-  margin-bottom: 10px;
-}
-.library dl {
-  margin: 32px 0;
-  font-size: 14px;
-}
-.library dl > div {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.library a {
-  color: var(--gold);
-}
-.library .primary {
-  padding: 0 24px;
 }
 @media (max-width: 1100px) {
   header {
@@ -537,27 +371,19 @@ fieldset {
     font: 29px var(--serif);
     margin-top: 8px;
   }
-  .dial {
-    width: 16%;
-    top: -12%;
-    font-size: 4.4cqw;
-  }
+
   .surface {
     max-width: 580px;
     align-self: center;
   }
-  .orb {
-    width: 12%;
-  }
+
   form {
     width: 100%;
   }
   .picker h1 {
     font-size: 30px;
   }
-  form .landscape {
-    max-height: 60px;
-  }
+
   .page-title a {
     position: static;
     margin-top: 12px;
@@ -565,9 +391,7 @@ fieldset {
   .brief {
     margin-top: 24px;
   }
-  .circuit {
-    margin: 12px auto;
-  }
+
   .tournament .leaders {
     order: 0;
   }
@@ -593,8 +417,5 @@ fieldset {
 @media (max-width: 380px) {
   nav a {
     font-size: 14px;
-  }
-  .core small {
-    font-size: 6px;
   }
 }

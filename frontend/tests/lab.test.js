@@ -8,7 +8,7 @@ test('recover from catalog and simulation failures without losing configuration'
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   page.setDefaultTimeout(10000)
   await page.route('**/games', (route) => route.abort(), { times: 1 })
-  await page.goto(process.env.LAB_URL || 'http://127.0.0.1:8000/lab/')
+  await page.goto((process.env.LAB_URL || 'http://127.0.0.1:8000/lab/') + '#simulate')
   await page.getByRole('alert').waitFor()
   await page.getByRole('button', { name: 'Retry' }).click()
   await page.getByText('Match results').waitFor()
@@ -34,7 +34,7 @@ test('play both games and verify the results against the live API', async (t) =>
   page.setDefaultTimeout(10000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto(process.env.LAB_URL || 'http://127.0.0.1:8000/lab/')
+  await page.goto((process.env.LAB_URL || 'http://127.0.0.1:8000/lab/') + '#simulate')
   const button = (name) => page.getByRole('button', { name })
   const scores = page.locator('.score strong')
   await page.getByText('Match results').waitFor()
@@ -121,7 +121,7 @@ test('inspect outcomes, navigate by keyboard and rerun with motion preferences',
   page.setDefaultTimeout(10000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto(process.env.LAB_URL || 'http://127.0.0.1:8000/lab/')
+  await page.goto((process.env.LAB_URL || 'http://127.0.0.1:8000/lab/') + '#simulate')
   const button = (name) => page.getByRole('button', { name, exact: true })
   await page.getByText('Match results').waitFor()
   const guide = button('Strategy guide')
@@ -190,7 +190,7 @@ test('replay one shared history through players, orbits, matrix, timeline and ch
   page.setDefaultTimeout(10000)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(process.env.LAB_URL || 'http://127.0.0.1:8000/lab/')
+  await page.goto((process.env.LAB_URL || 'http://127.0.0.1:8000/lab/') + '#simulate')
   const button = (name) => page.getByRole('button', { name, exact: true })
   const scrub = page.getByLabel('Playback round')
   const chart = page.getByLabel('Inspect round', { exact: true })
@@ -267,7 +267,7 @@ async function openLab(t, options = {}, flat = false) {
         return type === 'webgl2' ? null : original.call(this, type, ...args)
       }
     })
-  await page.goto(process.env.LAB_URL || 'http://127.0.0.1:8000/lab/')
+  await page.goto((process.env.LAB_URL || 'http://127.0.0.1:8000/lab/') + '#simulate')
   await page
     .locator(flat ? '.system[data-mode=flat]' : '.system[data-mode=space] [data-camera]')
     .waitFor()
@@ -369,4 +369,74 @@ test('fallback interaction, history filters, tournament sequence and interactive
   assert.match(await p.locator('.lesson label').innerText(), /Heads · 0.50/)
   await p.getByLabel('Explain equilibrium').click()
   await p.locator('.proof').waitFor()
+})
+
+test('library opens by default, switches payoff views and launches the chosen game', async (t) => {
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
+  t.after(() => browser.close())
+  const p = await browser.newPage({ viewport: { width: 360, height: 780 } })
+  p.setDefaultTimeout(10000)
+  const calls = []
+  p.on('request', (req) => {
+    if (req.url().endsWith('/simulate')) calls.push(req.postDataJSON())
+  })
+  await p.goto(process.env.LAB_URL || 'http://127.0.0.1:8000/lab/')
+  await p.getByRole('heading', { name: 'Game Library' }).waitFor()
+  assert.equal(await p.locator('nav [aria-current]').getAttribute('href'), '#library')
+  assert.equal(calls.length, 0)
+  const pennies = p.locator('article').last()
+  await pennies.getByLabel('Plot player B').click()
+  assert.deepEqual(await pennies.locator('.atlas text').allTextContents(), ['-1', '1', '1', '-1'])
+  await pennies.getByText('Simulate').click()
+  await p.getByText('Match results').waitFor()
+  assert.equal(calls[0].game, 'matching_pennies')
+  await p.goBack()
+  await p.locator('article').last().getByText('Tournament').click()
+  assert.equal(await p.getByLabel('Game', { exact: true }).inputValue(), '1')
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+})
+
+test('rotate tournament, inspect a projected match and verify standings against the API', async (t) => {
+  const p = await openLab(t)
+  await p.locator('nav a[href="#tournament"]').click()
+  const response = p.waitForResponse((r) => r.url().endsWith('/tournament'))
+  await p.getByText('Run tournament').click()
+  const { matches, leaderboard } = await (await response).json()
+  await p.locator('.leaders').waitFor()
+  const field = p.locator('.network[data-mode=space] [data-camera]')
+  await field.waitFor()
+  const totals = async () => p.locator('.entrant strong').allTextContents()
+  const values = await totals()
+  assert.deepEqual(
+    values.map(Number).sort((a, b) => a - b),
+    leaderboard.map((s) => s.total_score).sort((a, b) => a - b),
+  )
+  assert.equal(
+    await p.locator('.entrant[data-winner=true]').count(),
+    leaderboard.filter((s) => s.total_score === leaderboard[0].total_score).length,
+  )
+  const path = p.locator('.match-hit').first()
+  const d = await path.getAttribute('d')
+  await field.press('ArrowRight')
+  await p.waitForFunction((start) => document.querySelector('.match-hit').getAttribute('d') !== start, d)
+  await p.getByLabel('Reset tournament camera').click()
+  await p.waitForFunction((v) => document.querySelector('.bracket').dataset.camera === v, home)
+  const point = await path.evaluate((el) => {
+    const pt = el.getPointAtLength(el.getTotalLength() / 2).matrixTransform(el.getScreenCTM())
+    return [pt.x, pt.y]
+  })
+  await p.mouse.click(...point)
+  await p.getByLabel('Close matchup').waitFor()
+  assert.match(await p.locator('.match-detail').innerText(), /Match 1 /)
+  assert.equal((await totals())[0], String(matches[0].score_a + matches[0].score_b))
+  assert.equal(await p.locator('.chord[stroke-dasharray]').count(), matches.length - 1)
+  await p.getByLabel('Close matchup').click()
+  assert.deepEqual(await totals(), values)
+  await p.locator('.entrant').last().click()
+  assert.equal(await p.locator('.leaders tr[data-traced=true]').count(), 1)
+  await p.locator('.progression summary').click()
+  await p.getByLabel('Inspect match', { exact: true }).press('Home')
+  assert.equal(await p.locator('.leaders tr[data-traced=true]').count(), 0)
+  await p.getByLabel('Inspect match', { exact: true }).press('End')
+  assert.deepEqual(await totals(), values)
 })

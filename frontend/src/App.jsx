@@ -4,7 +4,7 @@ import { TournamentReplay } from './TournamentReplay'
 import { useAtmosphere } from './useAtmosphere'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { Scores, Match, Tournament, Matrix, Frequency } from './Results'
-import Duel, { Landscape } from './Duel'
+import Duel from './Duel'
 import Surface from './Surface'
 import Icon from './Icon'
 import { flushSync } from 'react-dom'
@@ -14,6 +14,7 @@ import { useReplay } from './useReplay'
 import { Transport, PlayerInspector } from './Replay'
 import './Universe.css'
 import './Stage.css'
+import './Editorial.css'
 
 // Only snapshot named elements on repeat runs. Keep input and navigation synchronous.
 function updateResults(commit) {
@@ -202,6 +203,10 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
   const traced = result?.data.matches?.filter((m) => m.strategy_a === focus || m.strategy_b === focus)
 
   const outcome = preview ?? cell
+  function chooseMatch(index) {
+    setFocus(null)
+    setMatchup(index)
+  }
   function selectNode(index) {
     const i = Math.floor(index / 2),
       j = index % 2
@@ -211,6 +216,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
     <main
       key={page}
       className={page}
+      data-results={!!result}
       data-expanded={expanded}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && player === null) setExpanded(false)
@@ -234,21 +240,22 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
         >
           <small>{tournament ? 'Tournament setup' : 'Game theory simulator'}</small>
           {picker}
-          {tournament && <Landscape reverse={game.id === 'matching_pennies'} />}
+
           <fieldset disabled={!!busy}>
             {tournament ? (
               <div className="entrants" role="group" aria-label="Strategies">
-                <span>Pick at least two</span>
+                <span>{result ? 'Next run · ' : ''}Pick at least two</span>
                 {strategies.map(({ id, name }) => (
                   <label className="check" key={id}>
                     <input
                       type="checkbox"
                       checked={selected.includes(id)}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        if (!result) setFocus(null)
                         setSelected(
                           e.target.checked ? [...selected, id] : selected.filter((s) => s !== id),
                         )
-                      }
+                      }}
                     />
                     {name}
                   </label>
@@ -381,6 +388,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
               <>
                 {tournament ? (
                   <Surface
+                    key={result ? 'result' + result.request.sequence : selected.join('-')}
                     names={names}
                     entries={result?.request.body.strategies ?? selected}
                     focus={focus}
@@ -388,7 +396,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                     matches={result?.data.matches}
                     standings={result?.data.leaderboard}
                     matchup={matchup}
-                    selectMatch={setMatchup}
+                    selectMatch={chooseMatch}
                   />
                 ) : (
                   <Duel
@@ -405,25 +413,38 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
                 )}
                 {tournament && (
                   <div className="brief">
+                    {!result && focus && selected.includes(focus) && (
+                      <p className="strategy-note">
+                        <strong>{names[focus]}</strong> ·{' '}
+                        {strategyText(
+                          strategies.find((s) => s.id === focus),
+                          strategies,
+                        )}
+                      </p>
+                    )}
                     {result && (
                       <TournamentReplay
                         data={result.data}
                         names={names}
                         index={matchup}
-                        choose={setMatchup}
+                        choose={chooseMatch}
                       />
                     )}
                     <h3>
-                      {result && focus
+                      {result && focus && traced.length > 0
                         ? names[focus] + ' · ' + traced.length + ' appearances'
                         : result
-                          ? 'Round robin complete'
+                          ? matchup != null
+                            ? 'Points through match ' + (matchup + 1)
+                            : 'Round robin complete'
                           : 'Round robin'}
                     </h3>
                     <p>
                       {result
-                        ? 'Select a link to inspect a match or an entrant to trace opponents. Thicker links indicate larger margins.'
-                        : 'Each strategy plays itself and every other entrant. Asymmetric games include both seat orders.'}
+                        ? matchup != null
+                          ? 'Dashed links come later in the sequence. Close the match to see final points.'
+                          : 'Select a link for scores or a strategy to trace its matches. Width shows the margin. Loops show self-play.'
+                        : 'Select an entrant to inspect its strategy. Each plays itself and every other entrant. Asymmetric games include both seat orders.'}
                     </p>
                   </div>
                 )}
@@ -472,7 +493,7 @@ function Experiment({ game, strategies, tournament, picker, page, visible, pinGa
             <Tournament
               matchup={matchup}
               selectMatch={(i) => {
-                setMatchup(i)
+                chooseMatch(i)
                 arena.current?.scrollIntoView({ block: 'center' })
               }}
               focus={focus}
@@ -537,18 +558,16 @@ export default function App() {
   return (
     <>
       <header>
-        <a className="brand" href="#simulate">
+        <a className="brand" href="#library">
           <img src="./favicon.svg" width="40" alt="" />
           <span>
             Stratagem<small>Game theory lab</small>
           </span>
         </a>
         <nav aria-label="Workspace">
-          {pages.map((id) => (
+          {pages.map((id, i) => (
             <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
-              <Icon
-                name={{ simulate: 'orbit', tournament: 'cup', analytics: 'chart', library: 'book' }[id]}
-              />
+              <span aria-hidden="true">0{i + 1}</span>
               {id}
             </a>
           ))}
@@ -628,10 +647,10 @@ export default function App() {
   )
 }
 
-const pages = ['simulate', 'tournament', 'analytics', 'library']
+const pages = ['library', 'simulate', 'tournament', 'analytics']
 function currentPage() {
   const page = location.hash.slice(1)
-  return pages.includes(page) ? page : 'simulate'
+  return pages.includes(page) ? page : 'library'
 }
 function description(game) {
   return game.id === 'matching_pennies'

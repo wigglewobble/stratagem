@@ -412,39 +412,3 @@ export default function Duel({
     </div>
   )
 }
-
-export const Landscape = memo(function Landscape({ reverse }) {
-  const id = useId()
-  const point = (i, j) => {
-    const u = i / 56,
-      v = j / 18
-    const x = 320 * u + 48 * v - 24
-    const hill = (a, b, s) => Math.exp(-((u - a) ** 2 + (v - b) ** 2 * 0.13) / s)
-    const y =
-      56 +
-      16 * v -
-      48 * hill(reverse ? 0.31 : 0.66, 0.39, 0.019) -
-      21 * hill(reverse ? 0.66 : 0.28, 0.6, 0.023)
-    return fixed(x) + ',' + fixed(y)
-  }
-  return (
-    <svg viewBox="0 0 320 80" className="landscape" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} gradientUnits="userSpaceOnUse" x2="320">
-          <stop stopColor="#71cece" stopOpacity="0" />
-          <stop offset=".3" stopColor="#a1e4df" />
-          <stop offset=".65" stopColor="#ffc986" />
-          <stop offset="1" stopColor="#f99338" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <g stroke={'url(#' + id + ')'} fill="none" strokeWidth=".55">
-        {list(19, (j) => (
-          <polyline key={j} points={list(57, (i) => point(i, j)).join(' ')} opacity=".65" />
-        ))}
-        {list(57, (i) => (
-          <polyline key={i} points={list(19, (j) => point(i, j)).join(' ')} opacity=".55" />
-        ))}
-      </g>
-    </svg>
-  )
-})

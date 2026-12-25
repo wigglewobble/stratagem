@@ -4,7 +4,7 @@ header {
 }
 nav a {
   font:
-    500 14px 'Inter Variable',
+    500 14px 'IBM Plex Sans',
     sans-serif;
   padding-top: 0;
 }
@@ -37,10 +37,10 @@ nav a[aria-current] {
 .player-inspector select {
   border-color: #20625b;
   background: #060b0b;
-  border-radius: 10px;
+  border-radius: 1px;
   height: 44px;
   font:
-    15px 'Inter Variable',
+    15px 'IBM Plex Sans',
     sans-serif;
 }
 .simulate .player:nth-child(2) select {
@@ -276,7 +276,7 @@ nav a[aria-current] {
 .transport select {
   padding: 6px 9px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 1px;
   font-size: 14px;
 }
 .transport .end {
@@ -335,7 +335,7 @@ nav a[aria-current] {
   margin-top: 18px;
   width: 100%;
 }
-.circuit .match-hit {
+.network .match-hit {
   pointer-events: stroke;
   cursor: pointer;
 }
@@ -570,7 +570,7 @@ nav a[aria-current] {
 }
 .matrix button.visit {
   font:
-    13px 'Inter Variable',
+    13px 'IBM Plex Sans',
     sans-serif;
   height: auto;
   border: 0;

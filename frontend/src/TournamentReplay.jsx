@@ -1,13 +1,8 @@
+import { pointsThrough } from './tournamentLayout'
 export function TournamentReplay({ data, names, index, choose }) {
   const matches = data.matches
   const n = (index ?? matches.length - 1) + 1
-  const totals = new Map()
-  for (const m of matches.slice(0, n)) {
-    for (const side of ['a', 'b']) {
-      const id = m['strategy_' + side]
-      totals.set(id, (totals.get(id) ?? 0) + m['score_' + side])
-    }
-  }
+  const totals = pointsThrough(matches, n)
   return (
     <details className="progression">
       <summary>

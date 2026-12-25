@@ -29,7 +29,7 @@ aside {
   width: 100%;
   height: clamp(68px, 5.5vw, 100px);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 1px;
   position: relative;
   font: clamp(24px, 1.9vw, 36px) var(--serif);
   padding-top: 5px;
@@ -424,7 +424,7 @@ dl > div {
   padding-block: 15px;
   font-size: 16px;
 }
-.leaders tbody tr:first-child {
+.leaders tbody tr[data-first='true'] {
   color: var(--b);
   background: #23180c;
 }
@@ -493,7 +493,7 @@ dl > div {
 }
 .nash.mixed p {
   font:
-    14px/1.5 'Inter Variable',
+    14px/1.5 'IBM Plex Sans',
     sans-serif;
 }
 .dial[data-long='true'] {
