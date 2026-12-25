@@ -25,8 +25,13 @@ def run_tournament(
 
     strategy_names = list(strategies.keys())
 
+    # Asymmetric games require both seat orders for each distinct pair.
+    symmetric = all(
+        game.get_payoff(a, b) == game.get_payoff(b, a)[::-1]
+        for a in game.actions for b in game.actions
+    )
     for i in range(len(strategy_names)):
-        for j in range(i, len(strategy_names)):
+        for j in range(i if symmetric else 0, len(strategy_names)):
 
             name_a = strategy_names[i]
             name_b = strategy_names[j]
@@ -35,7 +40,8 @@ def run_tournament(
                 game,
                 deepcopy(strategies[name_a]),
                 deepcopy(strategies[name_b]),
-                rounds
+                rounds,
+                record_history=False,
             )
 
             scores[name_a] += result["score_a"]
